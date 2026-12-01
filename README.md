@@ -20,7 +20,9 @@ proyek_emosi_suara/
 │   │   └── ravdess/Actor_01..24/*.wav
 │   └── processed/
 │       └── metadata_ravdess.csv
-├── scripts/
+├── notebooks/
+│   └── preprocessing.ipynb    # metadata + ekstraksi fitur (Run All)
+├── scripts/                   # alternatif CLI, keluaran identik
 │   ├── build_metadata.py      # nama file + header WAV -> tabel metadata
 │   └── extract_features.py    # tabel metadata -> matriks fitur
 └── output/
@@ -93,7 +95,10 @@ find data/raw/ravdess -name "*.wav" | wc -l
 
 ## 3. Jalankan
 
-Dari root folder proyek, berurutan:
+Buka `notebooks/preprocessing.ipynb` dari root proyek lalu **Run All**. Notebook ini
+membangun metadata, mengekstrak fitur, dan menampilkan tabel serta ringkasan hasilnya.
+
+Alternatif lewat terminal (keluaran identik), dari root proyek:
 
 ```bash
 python scripts/build_metadata.py

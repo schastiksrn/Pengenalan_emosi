@@ -12,6 +12,9 @@ python scripts/make_flowchart.py
 Bagian 1–3 di bawah adalah **diagram alur data** (pipeline), bukan flowchart — dipakai
 untuk melihat transformasi file dari data mentah sampai keluaran. Keduanya saling melengkapi.
 
+Tahap metadata dan ekstraksi fitur juga tersedia sebagai `notebooks/preprocessing.ipynb`.
+Jalankan **Run All** dari root proyek; keluarnya identik dengan dua skrip di `scripts/`.
+
 Status per 2026-12-01.
 
 ## 1. Alur utama
