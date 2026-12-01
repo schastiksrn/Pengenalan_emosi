@@ -1,16 +1,18 @@
 # Alur Proyek
 
-Diagram alur dari data mentah sampai evaluasi. Status per 2026-12-01.
+![Flowchart proyek](flowchart.png)
 
-![Alur proyek](flowchart.png)
-
-Gambar di atas dibuat oleh `scripts/make_flowchart.py` — jalankan ulang kalau alur berubah:
+Gambar di atas adalah **flowchart** (notasi standar: START → proses → keputusan → END),
+dibuat oleh `scripts/make_flowchart.py`. Jalankan ulang kalau alur berubah:
 
 ```bash
 python scripts/make_flowchart.py
 ```
 
-Versi diagram di bawah ini setara, untuk dibaca langsung di GitHub.
+Bagian 1–3 di bawah adalah **diagram alur data** (pipeline), bukan flowchart — dipakai
+untuk melihat transformasi file dari data mentah sampai keluaran. Keduanya saling melengkapi.
+
+Status per 2026-12-01.
 
 ## 1. Alur utama
 
