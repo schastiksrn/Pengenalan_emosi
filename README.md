@@ -1,0 +1,143 @@
+# Pengenalan Emosi Berdasarkan Suara
+
+Klasifikasi **4 emosi** (netral, senang, sedih, marah) dari rekaman suara menggunakan
+dataset **RAVDESS**. Metode utama: **HMM** pada deret frame MFCC, dengan pembanding
+baseline SVM/RandomForest pada vektor fitur per rekaman.
+
+Proyek akhir mata kuliah Pengolahan Sinyal Digital.
+
+## Struktur folder
+
+```
+proyek_emosi_suara/
+├── ANALYSIS_STATE.md          # status analisis, keputusan, temuan, kamus fitur
+├── data/
+│   ├── raw/                   # TIDAK di-commit (unduh sendiri)
+│   │   ├── Audio_Speech_Actors_01-24.zip
+│   │   └── ravdess/Actor_01..24/*.wav
+│   └── processed/
+│       └── metadata_ravdess.csv
+├── scripts/
+│   ├── build_metadata.py      # nama file + header WAV -> tabel metadata
+│   └── extract_features.py    # tabel metadata -> matriks fitur
+└── output/
+    ├── features_utterance.csv # 672 x 42, untuk SVM/RF
+    └── features_frames.npz    # 672 sekuens (T x 13), untuk HMM
+```
+
+## 1. Prasyarat
+
+Python 3.12.
+
+```bash
+pip install numpy pandas scipy scikit-learn librosa soundfile hmmlearn
+```
+
+Versi yang dipakai saat pengembangan: numpy 2.4.2, pandas 3.0.2, scipy 1.18.1,
+scikit-learn 1.9.1, librosa 1.0.1, soundfile 0.14.0, hmmlearn 0.3.3.
+
+## 2. Unduh dataset
+
+Dataset **tidak** disimpan di repo ini karena ukurannya 208 MB.
+
+1. Buka https://zenodo.org/records/1188976
+2. Unduh **hanya** `Audio_Speech_Actors_01-24.zip` (208,5 MB) — jangan unduh file video
+3. Ekstrak ke `data/raw/ravdess/`
+
+Lewat terminal:
+
+```bash
+# Git Bash
+curl -L -o data/raw/Audio_Speech_Actors_01-24.zip \
+  "https://zenodo.org/records/1188976/files/Audio_Speech_Actors_01-24.zip?download=1"
+cd data/raw && unzip Audio_Speech_Actors_01-24.zip -d ravdess && cd ../..
+```
+
+```powershell
+# PowerShell
+Invoke-WebRequest -Uri "https://zenodo.org/records/1188976/files/Audio_Speech_Actors_01-24.zip?download=1" `
+  -OutFile data/raw/Audio_Speech_Actors_01-24.zip
+Expand-Archive data/raw/Audio_Speech_Actors_01-24.zip -DestinationPath data/raw/ravdess
+```
+
+Hasil akhir yang benar:
+
+```
+data/raw/ravdess/Actor_01/03-01-01-01-01-01-01.wav
+data/raw/ravdess/Actor_02/...
+...
+data/raw/ravdess/Actor_24/...
+```
+
+Cek jumlah file — harus **1.440**:
+
+```bash
+find data/raw/ravdess -name "*.wav" | wc -l
+```
+
+## 3. Jalankan
+
+Dari root folder proyek, berurutan:
+
+```bash
+python scripts/build_metadata.py
+python scripts/extract_features.py
+```
+
+Estimasi waktu: metadata < 1 menit, ekstraksi fitur ± 30 detik setelah warm-up.
+
+Keluaran:
+
+| Skrip | Keluaran |
+|---|---|
+| `build_metadata.py` | `data/processed/metadata_ravdess.csv` — 672 baris × 19 kolom |
+| `extract_features.py` | `output/features_utterance.csv` — 672 × 42 |
+| | `output/features_frames.npz` — 672 sekuens MFCC |
+
+## 4. Arti kolom
+
+Penjelasan lengkap tiap kolom ada di `ANALYSIS_STATE.md`, bagian **"Lampiran: Kamus Fitur"**.
+
+Ringkasnya, 42 kolom dibagi:
+
+| Kelompok | Jumlah | Isi |
+|---|---|---|
+| Metadata | 6 | file, actor_id, gender, emotion, intensity, is_duplicate |
+| Pitch (F0) | 5 | median, mean, std, range, relatif-semiton |
+| Energi | 4 | mean, std, range (dB), ter-centering per aktor |
+| MFCC | 26 | 13 koefisien × (mean, std) |
+| VAD | 1 | voiced_ratio |
+
+## 5. Hasil baseline
+
+GroupKFold 5-fold **per aktor** (671 file, duplikat dibuang), 36 fitur:
+
+| Model | Akurasi | Macro-F1 |
+|---|---|---|
+| SVM-RBF | 0,671 | 0,645 |
+| RandomForest | 0,635 | 0,605 |
+
+Acuan: tebak acak 0,25; selalu jawab kelas mayoritas 0,286.
+
+Baseline ini bukan metode utama — fungsinya pembanding untuk menguji apakah HMM
+yang memakai dinamika temporal benar-benar lebih baik.
+
+## 6. Catatan penting
+
+- **Jangan commit `data/raw/`.** GitHub menolak file > 100 MB; zip dataset 208 MB.
+  `.gitignore` sudah mengatur ini.
+- **Split harus per aktor**, bukan acak per file. Rekaman dari aktor yang sama muncul
+  di latih dan uji akan membuat akurasi naik palsu.
+- **Kelas tidak seimbang**: netral 96 file, tiga kelas lain 192 masing-masing.
+  Laporkan macro-F1, bukan hanya akurasi.
+- **Lisensi data**: RAVDESS CC BY-NC-SA 4.0 — non-komersial, wajib atribusi.
+  Jangan mengunggah ulang audionya.
+
+## 7. Referensi
+
+Livingstone, S. R., & Russo, F. A. (2018). The Ryerson Audio-Visual Database of
+Emotional Speech and Song (RAVDESS). *PLoS ONE*, 13(5), e0196391.
+
+Prasetio, B. H., Kurniawan, W., & Ichsan, M. H. H. (2017). Pengenalan Emosi
+Berdasarkan Suara Menggunakan Algoritma HMM. *Jurnal Teknologi Informasi dan
+Ilmu Komputer*, 4(3), 168–172. https://doi.org/10.25126/jtiik.201743339
