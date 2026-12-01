@@ -71,7 +71,7 @@ def main():
     decision(ax, 50, 54.5, 32, 10, "Ada duplikat /\nfile rusak?")
     process(ax, 50, 43, 48, 6.5, "Ekstraksi fitur\nF0 relatif · energi · MFCC 13")
     decision(ax, 50, 31.5, 30, 10, "Model mana?")
-    process(ax, 25, 20, 34, 7, "Latih baseline\RandomForest", PEND)
+    process(ax, 25, 20, 34, 7, "Latih baseline\n SVM-RBF dan RandomForest", PEND)
     process(ax, 75, 20, 34, 7, "Latih HMM per kelas\nGaussianHMM", PEND)
     process(ax, 50, 10, 50, 6.5, "Evaluasi GroupKFold per aktor\nakurasi · macro-F1 · confusion matrix")
     terminator(ax, 50, 2.5, 20, 5, "END")
