@@ -44,10 +44,12 @@ Dataset **tidak** disimpan di repo ini karena ukurannya 208 MB.
 2. Unduh **hanya** `Audio_Speech_Actors_01-24.zip` (208,5 MB) — jangan unduh file video
 3. Ekstrak ke `data/raw/ravdess/`
 
-Lewat terminal:
+Lewat terminal. Perhatikan: folder `data/raw/` **tidak ada** setelah clone (folder kosong
+tidak ikut tersimpan di git), jadi harus dibuat dulu.
 
 ```bash
 # Git Bash
+mkdir -p data/raw
 curl -L -o data/raw/Audio_Speech_Actors_01-24.zip \
   "https://zenodo.org/records/1188976/files/Audio_Speech_Actors_01-24.zip?download=1"
 cd data/raw && unzip Audio_Speech_Actors_01-24.zip -d ravdess && cd ../..
@@ -55,6 +57,7 @@ cd data/raw && unzip Audio_Speech_Actors_01-24.zip -d ravdess && cd ../..
 
 ```powershell
 # PowerShell
+New-Item -ItemType Directory -Force data/raw | Out-Null
 Invoke-WebRequest -Uri "https://zenodo.org/records/1188976/files/Audio_Speech_Actors_01-24.zip?download=1" `
   -OutFile data/raw/Audio_Speech_Actors_01-24.zip
 Expand-Archive data/raw/Audio_Speech_Actors_01-24.zip -DestinationPath data/raw/ravdess
