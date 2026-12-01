@@ -6,11 +6,14 @@ baseline SVM/RandomForest pada vektor fitur per rekaman.
 
 Proyek akhir mata kuliah Pengolahan Sinyal Digital.
 
+Alur lengkap dalam bentuk diagram: lihat [`FLOWCHART.md`](FLOWCHART.md).
+
 ## Struktur folder
 
 ```
 proyek_emosi_suara/
 ├── ANALYSIS_STATE.md          # status analisis, keputusan, temuan, kamus fitur
+├── FLOWCHART.md               # diagram alur proyek
 ├── data/
 │   ├── raw/                   # TIDAK di-commit (unduh sendiri)
 │   │   ├── Audio_Speech_Actors_01-24.zip
