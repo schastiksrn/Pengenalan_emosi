@@ -129,21 +129,8 @@ Ringkasnya, 42 kolom dibagi:
 | MFCC | 26 | 13 koefisien × (mean, std) |
 | VAD | 1 | voiced_ratio |
 
-## 5. Hasil baseline
 
-GroupKFold 5-fold **per aktor** (671 file, duplikat dibuang), 36 fitur:
-
-| Model | Akurasi | Macro-F1 |
-|---|---|---|
-| SVM-RBF | 0,671 | 0,645 |
-| RandomForest | 0,635 | 0,605 |
-
-Acuan: tebak acak 0,25; selalu jawab kelas mayoritas 0,286.
-
-Baseline ini bukan metode utama — fungsinya pembanding untuk menguji apakah HMM
-yang memakai dinamika temporal benar-benar lebih baik.
-
-## 6. Catatan penting
+## 5. Catatan penting
 
 - **Jangan commit `data/raw/`.** GitHub menolak file > 100 MB; zip dataset 208 MB.
   `.gitignore` sudah mengatur ini.
@@ -154,7 +141,7 @@ yang memakai dinamika temporal benar-benar lebih baik.
 - **Lisensi data**: RAVDESS CC BY-NC-SA 4.0 — non-komersial, wajib atribusi.
   Jangan mengunggah ulang audionya.
 
-## 7. Referensi
+## 6. Referensi
 
 Livingstone, S. R., & Russo, F. A. (2018). The Ryerson Audio-Visual Database of
 Emotional Speech and Song (RAVDESS). *PLoS ONE*, 13(5), e0196391.
