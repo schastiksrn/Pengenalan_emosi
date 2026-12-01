@@ -16,7 +16,7 @@
 ## Objective and Analytical Questions
 
 **Primary business decision / question:**
-Menentukan apakah emosi dapat dikenali dari suara menggunakan HMM pada dataset RAVDESS untuk **4 kelas** (netral, senang, marah, sedih), dan apakah model yang dilatih pada suara berbahasa Inggris masih dapat mengklasifikasi emosi pada suara berbahasa Indonesia.
+Menentukan apakah emosi dapat dikenali dari suara menggunakan HMM pada dataset RAVDESS untuk **4 kelas** (netral, senang, marah, sedih)? 
 
 **Unit of analysis (Grain):**
 Satu baris = satu file rekaman (bukan frame, bukan sampel). Target **672 baris** = subset RAVDESS `modality=03` (audio-only), `channel=01` (speech), dengan emosi 01 (netral), 03 (senang), 04 (sedih), 05 (marah). File RAVDESS lain tetap tersedia (1.440 total) bila eksperimen diperluas ke 8 kelas.
