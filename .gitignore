@@ -1,0 +1,10 @@
+# Data mentah: besar, cukup diunduh ulang dari Zenodo
+data/raw/
+*.zip
+
+# Artefak turunan yang besar
+output/*.npz
+
+# Python
+__pycache__/
+*.pyc
