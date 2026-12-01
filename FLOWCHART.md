@@ -2,6 +2,16 @@
 
 Diagram alur dari data mentah sampai evaluasi. Status per 2026-12-01.
 
+![Alur proyek](flowchart.png)
+
+Gambar di atas dibuat oleh `scripts/make_flowchart.py` — jalankan ulang kalau alur berubah:
+
+```bash
+python scripts/make_flowchart.py
+```
+
+Versi diagram di bawah ini setara, untuk dibaca langsung di GitHub.
+
 ## 1. Alur utama
 
 ```mermaid
