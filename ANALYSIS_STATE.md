@@ -108,3 +108,87 @@ Satu baris = satu file rekaman (bukan frame, bukan sampel). Target **672 baris**
 - **Current blocker:** Tidak ada. Dataset sudah lokal dan lolos gerbang kualitas dasar; yang tersisa adalah pekerjaan analisis.
 - **Temuan kualitas data (2026-12-01):** (1) tidak ada clipping sama sekali, tetapi level antar kelas berbeda ±17 dB — perlu keputusan normalisasi sebelum ekstraksi fitur; (2) satu pasang file identik (MD5) pada Actor_07; (3) satu file stereo di subset; (4) near-duplikat antar repetisi belum diperiksa dan masih berpotensi menjadi sumber kebocoran bila split tidak per aktor; (5) centering energi per aktor menurunkan std RMS dari **9,57 dB → 9,15 dB** (baseline antar aktor std 4,03 dB) sementara pemisahan kelas tetap utuh: median ter-centering netral **−5,92 dB**, sedih **−5,06**, senang **+3,08**, marah **+9,59**.
 - **Exact next step:** Latih **satu HMM per kelas** (`hmmlearn.GaussianHMM`, 3–5 state left-to-right) pada `output\features_frames.npz`, klasifikasi via $\arg\max_c P(O \mid \lambda_c)$ dengan forward algorithm, evaluasi pada split aktor yang sama seperti baseline (SVM-RBF 0,671) untuk menguji H-006.
+
+## Lampiran: Kamus Fitur
+
+Sumber: `scripts\extract_features.py` → `output\features_utterance.csv` (672 × 42).
+
+**Parameter tetap:** resample 16 kHz mono, pre-emphasis α=0,97 (khusus jalur MFCC), frame 25 ms (400 sampel), hop 10 ms (160), window Hamming, `n_fft` 512, 40 filter mel 20–7.600 Hz, 13 koefisien MFCC, VAD `top_db=30`. Semua statistik dihitung **hanya pada frame bersuara**, bukan seluruh file.
+
+### A. Metadata (6 kolom)
+
+| Kolom | Definisi |
+|---|---|
+| `file` | path relatif terhadap `data\raw\ravdess\` |
+| `actor_id` | 1–24; ganjil pria, genap wanita (unit independen untuk split) |
+| `gender` | pria / wanita, diturunkan dari `actor_id` |
+| `emotion` | label kelas: netral, senang, sedih, marah |
+| `intensity` | normal / kuat (netral hanya punya `normal`) |
+| `is_duplicate` | 1 = salinan identik (MD5 sama) dengan file lain; 1 baris bertanda |
+
+### B. Pitch / F0 — 5 kolom
+
+Diestimasi dengan **YIN** (`fmin=60`, `fmax=400`, `frame_length=1024`) pada sinyal asli, karena pre-emphasis merusak estimasi periode.
+
+| Kolom | Definisi | Satuan | Median per kelas (netral/senang/sedih/marah) |
+|---|---|---|---|
+| `f0_median_hz` | nilai tengah F0 frame bersuara; tahan outlier | Hz | 171 / 229 / 192 / 238 |
+| `f0_mean_hz` | rata-rata F0; sensitif terhadap frame salah deteksi | Hz | — |
+| `f0_std_hz` | simpangan baku F0 = **kegoyangan nada** | Hz | 40,2 / 57,6 / 55,8 / **66,3** |
+| `f0_range_hz` | p95 − p05 = **rentang nada** | Hz | 98,4 / 184,3 / 181,8 / **232,5** |
+| `f0_rel_semitone` | $12\log_2(F_0 / F_{0,\text{baseline aktor}})$; baseline = median `f0_median_hz` per aktor | semiton | −3,14 / +1,15 / −0,93 / **+1,59** |
+
+Catatan: `f0_median_hz` dan `f0_mean_hz` sengaja keduanya ada — selisih besar antara keduanya menandakan ada frame yang salah dianggap bersuara.
+
+### C. Energi — 4 kolom
+
+RMS per frame dari **sinyal asli** (sebelum pre-emphasis), dikonversi $20\log_{10}(\text{RMS})$.
+
+| Kolom | Definisi | Satuan | Median per kelas |
+|---|---|---|---|
+| `rms_mean_db` | level rata-rata | dBFS | −47,8 / −37,2 / −45,7 / **−31,7** |
+| `rms_std_db` | variasi kenyaringan sepanjang ucapan | dB | 7,19 / 7,37 / 7,43 / 7,79 |
+| `rms_range_db` | p95 − p05 | dB | 22,8 / 23,3 / 23,9 / 24,8 |
+| `rms_mean_actor_centered` | `rms_mean_db` − median RMS aktor; membuang baseline gain | dB | −5,70 / +3,32 / −5,37 / **+9,67** |
+
+### D. MFCC — 26 kolom
+
+MFCC = Mel-Frequency Cepstral Coefficients: ringkasan **bentuk envelope spektral** (bentuk rongga vokal), bukan isi ucapan.
+
+Alur: frame → FFT → 40 filter mel (meniru kepekaan telinga non-linear) → logaritma → DCT → 13 koefisien.
+
+Dua kolom per koefisien:
+
+| Kolom | Definisi |
+|---|---|
+| `mfcc_mean_i` | rata-rata koefisien ke-`i` sepanjang frame bersuara → bentuk spektrum khas file |
+| `mfcc_std_i` | simpangan baku koefisien ke-`i` → seberapa banyak bentuk spektrum berubah sepanjang ucapan |
+
+Arti kasar tiap koefisien (pendekatan, bukan pemetaan eksak):
+
+| Koefisien | Kira-kira mewakili |
+|---|---|
+| c0 | level keseluruhan (≈ log energi) |
+| c1 | kemiringan spektrum (terang/gelap) |
+| c2–c4 | bentuk kasar envelope → berkaitan dengan **formant F1–F3** |
+| c5–c12 | detail halus / tekstur spektral |
+
+Contoh nilai: `mfcc_mean_0` netral −370,4 vs marah −258,9 (konsisten dengan `rms_mean_db`); `mfcc_mean_1` netral +17,6 vs marah −0,86 (kemiringan spektrum).
+
+### E. VAD — 1 kolom
+
+| Kolom | Definisi | Median per kelas |
+|---|---|---|
+| `voiced_ratio` | proporsi frame yang ditandai bersuara oleh VAD | 0,44 / 0,45 / 0,46 / 0,45 |
+
+### F. Bentuk sekuens untuk HMM
+
+`output\features_frames.npz` — 672 array, satu per file, bentuk `(T, 13)`. Isi: MFCC 13 per frame (hanya frame bersuara), lalu **CMVN** per koefisien sepanjang waktu (mean 0, std 1). `T` berkisar 107–274 frame, median 165.
+
+### G. Catatan pemakaian
+
+| Butir | Keterangan |
+|---|---|
+| Fitur tidak berguna | `rms_std_db` (7,2–7,8 dB di semua kelas), `rms_range_db` (22,8–24,8), `voiced_ratio` (0,44–0,46) → kandidat dibuang, 36 → 33 fitur |
+| Belum diekstrak | **formant F1–F3**, LPC, MFCC Δ/ΔΔ, jitter/shimmer, HNR |
+| Formant vs MFCC | formant interpretable dan dipakai paper acuan; MFCC lebih stabil dan standar. Formant perlu ditambahkan untuk replikasi setara dengan paper |
