@@ -1,0 +1,110 @@
+# Analysis State: Klasifikasi Emosi Suara (RAVDESS + HMM) — Tugas Akhir DSP
+
+**Schema version:** 1.0
+**Last updated:** 2026-12-01
+**Status:** In progress
+**Current phase:** Discovery
+**Analysis type:** EXPLORATORY
+**Decision owner / Stakeholder:** Mahasiswa (pemilik proyek); dosen pengampu sebagai penilai
+**Primary notebook / script:** NONE
+**Last completed cell:** NONE
+**Last checkpoint at cell:** NONE
+**Data snapshot:** RAVDESS `Audio_Speech_Actors_01-24.zip` (208.468.073 byte, HTTP 200) diunduh 2026-12-01 ke `data\raw\`; 1.440 WAV terverifikasi di `data\raw\ravdess\`, subset 4 kelas = 672 file
+
+**Project root:** `E:\PSD\proyek_emosi_suara\` — `data\raw\` (zip + 1.440 WAV), `data\processed\` (tabel metadata), `scripts\`, `output\` (fitur & model)
+
+## Objective and Analytical Questions
+
+**Primary business decision / question:**
+Menentukan apakah emosi dapat dikenali dari suara menggunakan HMM pada dataset RAVDESS untuk **4 kelas** (netral, senang, marah, sedih), dan apakah model yang dilatih pada suara berbahasa Inggris masih dapat mengklasifikasi emosi pada suara berbahasa Indonesia.
+
+**Unit of analysis (Grain):**
+Satu baris = satu file rekaman (bukan frame, bukan sampel). Target **672 baris** = subset RAVDESS `modality=03` (audio-only), `channel=01` (speech), dengan emosi 01 (netral), 03 (senang), 04 (sedih), 05 (marah). File RAVDESS lain tetap tersedia (1.440 total) bila eksperimen diperluas ke 8 kelas.
+
+**Key metrics & definitions:**
+- Akurasi = jumlah prediksi benar / jumlah total file uji
+- Macro-F1 = rata-rata F1 antar kelas (wajib, karena kelas netral hanya 96 file vs 192 file untuk tiga kelas lain)
+- Confusion matrix 4×4 (utama); 8×8 hanya bila eksperimen diperluas
+- Protokol split: GroupKFold berdasarkan `actor_id`, bukan split acak per file
+
+**Scope & population boundaries:**
+24 aktor profesional, 2 kalimat tetap, Inggris Amerika Utara, WAV mono 48 kHz 16-bit, durasi 3–5 detik. Emosi yang dipakai: **netral (01), senang (03), sedih (04), marah (05)** — empat dari delapan emosi RAVDESS. Di luar cakupan: emosi tenang (02), takut (06), jijik (07), terkejut (08), modalitas video, subset nyanyian, emosi spontan.
+
+## Data Inventory
+
+| Source | Metadata / Grain | Time Coverage | Sensitivity | Quality / Exploration Status |
+|---|---|---|---|---|
+| `data\raw\ravdess\` (hasil ekstrak `Audio_Speech_Actors_01-24.zip`, Zenodo v1.0.0, lisensi CC BY-NC-SA 4.0) | **1.440 WAV** terverifikasi (24 folder aktor × 60); **subset 4 kelas 672 file**; 1 baris = 1 rekaman | Tanpa dimensi waktu | PUBLIC | **VERIFIED 2026-12-01** — header & level sudah diukur (lihat cell ledger) |
+| `E:\PSD\yusrian,+339-1003-1-CE.pdf` | 5 halaman; jurnal acuan (JTIIK 2017) | 2017 | PUBLIC | Sudah dibaca; bagian metode diringkas |
+| `data\processed\metadata_ravdess.csv` | 672 baris × 19 kolom; 1 baris = 1 file (subset 4 kelas) | — | PUBLIC | **DIBANGUN 2026-12-01** dari `build_metadata.py`; 1 baris ditandai duplikat |
+| Korpus emosi bahasa Indonesia | Belum diidentifikasi | — | INTERNAL | NOT STARTED — prasyarat untuk pertanyaan lintas bahasa |
+
+## Progress & Cell Ledger
+
+| Stage | Status | Cell / Source | Key Observed Evidence (Bold Numbers) |
+|---|---|---|---|
+| Data quality & grain validation | **Completed** | `data\raw\ravdess\` (cek header + level, 672 file) | 1.440 WAV total; subset 672 = 24 aktor × 28 (netral 4, lainnya 8 per aktor). SR **48.000 Hz di semua 672** file; 16-bit; durasi **min 3,07 / median 3,67 / max 5,11 s**, tidak ada file < 2 s. **Clipping: 0 file** (peak median per kelas: netral 0,04; sedih 0,06; senang 0,16; marah 0,37). RMS median: netral **−47,3 dBFS**, sedih **−44,5**, senang **−36,4**, marah **−29,7** → sebaran level ±17 dB antar kelas. **1 file stereo** di subset (`Actor_20\03-01-03-01-02-01-20.wav`; 5 stereo di seluruh 1.440). **1 pasang duplikat identik** (MD5 sama): `Actor_07\03-01-03-01-02-01-07.wav` = `...-02-02-07.wav` |
+| Tabel metadata (parse nama file + level) | **Completed** | `scripts\build_metadata.py` → `data\processed\metadata_ravdess.csv` | **672 baris × 19 kolom**: file, filename, actor_id, gender, emotion(+code), intensity(+code), statement, repetition, sr, n_channels, duration_s, peak, rms_dbfs, rms_dbfs_actor_centered, clip_share, md5, is_duplicate. Gender seimbang **336 pria / 336 wanita**; tiap aktor punya keempat emosi. **Konfound intensitas terkonfirmasi**: netral hanya punya intensitas `normal`, tiga kelas lain 96 `normal` + 96 `kuat` |
+| Univariate & distribution profiling | **Completed** | `output\features_utterance.csv` | F0 median per gender: pria **154,7 Hz**, wanita **238,0 Hz**. `voiced_ratio` 0,44–0,46 di semua kelas. F0 relatif (semiton, median): marah **+1,59**, senang **+1,15**, sedih **−0,93**, netral **−3,14**. Energi ter-centering per aktor (median dB): marah **+9,67**, senang **+3,32**, sedih **−5,37**, netral **−5,70** |
+| Bivariate / subgroup segmentation | **Completed** | `output\features_utterance.csv` | Urutan arousal konsisten: marah > senang > sedih ≈ netral, baik pada F0 relatif maupun energi. Pemisahan netral vs sedih hampir nol (−5,70 vs −5,37 dB) → prediksi H-003 |
+| Feature extraction (prosodik + spektral) | **Completed** | `scripts\extract_features.py` → `output\features_utterance.csv`, `output\features_frames.npz` | Utterance **672 × 42** (F0 5 fitur, energi 4, MFCC mean/std 26, metadata 6, sisanya turunan); sekuens HMM **672** array, total **113.736 frame** (min 107 / median 165 / max 274). Tidak ada NaN maupun inf |
+| Baseline klasifikasi (SVM & RF, GroupKFold 5-fold per aktor) | **Completed** | `cross_val_predict`, 671 file (duplikat dibuang), 36 fitur | **SVM-RBF akurasi 0,671 / macro-F1 0,645**; **RF akurasi 0,635 / macro-F1 0,605** (peluang acak 0,25; kelas mayoritas 0,286). Kesalahan terbesar: netral→sedih **31**, senang→sedih 31, sedih→senang 30, senang→marah 28 |
+| Root-cause & decomposition | N/A | — | Tidak ada KPI yang turun; mode bukan diagnostik |
+| Statistical validation & traps check | Partial | Baseline GroupKFold | Split per aktor sudah dipakai; uji kebocoran acak-vs-aktor (H-002) belum dijalankan |
+| Executive synthesis & recommendations | Not started | — | — |
+
+## Hypotheses & Findings Ledger
+
+| ID | Type | Statement | Evidence / Cell | Status |
+|---|---|---|---|---|
+| H-001 | Hypothesis | Fitur prosodik (pitch/F0, energi) lebih tahan terhadap perbedaan bahasa dibanding fitur spektral (MFCC), sehingga transfer Inggris→Indonesia lebih baik pada pipeline prosodik. | Sintesis literatur; belum diuji pada data | Unresolved |
+| H-002 | Hypothesis | Split acak per file menghasilkan akurasi lebih tinggi daripada split per aktor, karena model menghafal identitas pembicara (kebocoran). | Belum diuji | Unresolved |
+| H-003 | Hypothesis | Kelas netral paling sering tertukar dengan kelas sedih karena keduanya berenergi rendah dan ber-F0 rendah, sehingga jarak prosodiknya kecil. | Baseline SVM: netral→sedih **31** kesalahan (sel terbesar di confusion matrix); median energi ter-centering netral −5,70 vs sedih −5,37 dB | Supported |
+| H-004 | Hypothesis | Akurasi pada uji lintas bahasa (Inggris→Indonesia) turun signifikan dibanding uji dalam bahasa yang sama. | Sintesis literatur cross-corpus SER; belum diuji | Unresolved |
+| H-005 | Hypothesis | Klip film mengandung musik latar dan efek suara; tanpa penyaringan, fitur energi dan MFCC didominasi BGM sehingga akurasi turun dan emosi tertukar. | Opsi klip film tidak dipakai; RAVDESS direkam studio tanpa BGM | Weakened |
+| H-006 | Hypothesis | HMM terlatih pada deret frame MFCC (Baum–Welch, emisi Gaussian) mengungguli baseline vektor utterance (SVM-RBF 0,671) karena memanfaatkan dinamika temporal. | Belum diuji | Unresolved |
+
+## Exploration Coverage
+
+| Area | Status | Cell / Evidence | Gap |
+|---|---|---|---|
+| Grain & keys (1 file = 1 baris, nama file unik) | **Completed** | 672 baris; semua nama 7 segmen valid | Tidak ada nama file rusak |
+| Konsistensi metadata vs isi file | **Completed** | Hitung per kode emosi | netral 96, senang/sedih/marah 192 masing-masing — cocok dengan metadata Zenodo |
+| Tabel metadata gabungan (metadata + level audio) | **Completed** | `metadata_ravdess.csv` | 672×19; siap dipakai untuk profiling dan split |
+| Sampling rate | **Completed** | Header 672 file | 48.000 Hz seluruhnya (0 anomali) |
+| Clipping (share \|x\| ≥ 0,99) | **Completed** | Peak per file | **0 file** ter-clip; peak tertinggi hanya 0,37 → rekaman sangat konservatif levelnya |
+| Near-silence / dead channel | **Completed** | RMS per file | Tidak ada kanal mati; RMS terendah −63,7 dBFS (`Actor_09\03-01-04-...-09.wav`) tapi peak tetap > 0,01 |
+| Distribusi durasi | **Completed** | 672 file | min 3,07 s / median 3,67 s / max 5,11 s; tidak ada file < 2 s |
+| Duplikat & near-duplikat | Partial | MD5 seluruh 1.440 | 1 pasang identik (Actor_07, senang, kalimat 2, repetisi 1 vs 2). Near-duplikat (korelasi MFCC) **belum** dihitung |
+| Keseimbangan kelas | **Verified** | Hitung per kode emosi | netral **96** vs senang/sedih/marah **192** masing-masing (1:2); penanganan belum diputuskan |
+| Cakupan aktor | **Verified** | Hitung per aktor | 24 aktor × **28** file, tiap aktor punya keempat emosi → GroupKFold aman |
+| Kebocoran split | Not started | — | Protokol GroupKFold per aktor belum diterapkan |
+| Kesesuaian lintas bahasa | Not started | — | Belum ada korpus emosi bahasa Indonesia |
+| Preprocessing & parameter audio (resample, pre-emphasis, window, VAD, CMVN) | **Implemented** | `scripts\extract_features.py` | Resample 16 kHz, pre-emphasis α=0,97, frame 25 ms (400) / hop 10 ms (160), Hamming, n_fft 512, 40 mel, 13 MFCC, VAD top_db 30, F0 via YIN 60–400 Hz |
+| Ekstraksi fitur & kualitas matriks | **Completed** | `output\features_utterance.csv`, `output\features_frames.npz` | 672 × 42; **0 NaN, 0 inf**; 672 sekuens frame, 113.736 frame total; CMVN terverifikasi (mean 0, std 1 per koefisien) |
+| Baseline klasifikasi | **Completed** | GroupKFold 5-fold per aktor, 671 file | SVM-RBF **0,671** akurasi / **0,645** macro-F1; RF 0,635 / 0,605 |
+| Kebocoran split | Partial | Baseline GroupKFold | GroupKFold per aktor sudah dipakai; pembanding split acak (H-002) belum dijalankan |
+| Opsi korpus klip film Indonesia | Not started | — | Tidak dipakai (dataset dikunci RAVDESS); dicatat sebagai alternatif bila butuh data berbahasa Indonesia |
+
+## Key Decisions & Assumptions
+
+| Date | Decision / Metric Rule | Evidence / Rationale | Impact on Conclusions |
+|---|---|---|---|
+| 2026-11-24 | Pakai subset audio-only speech (1.440 file), bukan video atau nyanyian | Kebutuhan DSP murni; ukuran unduh 208,5 MB | Rendah |
+| 2026-11-24 | Split berdasarkan aktor (GroupKFold), bukan acak per file | Mencegah kebocoran identitas pembicara; paper acuan tidak melaporkan protokol split | Tinggi |
+| 2026-11-25 | **Dataset dikunci: RAVDESS**, eksperimen utama **4 kelas** (netral, senang, sedih, marah) — 672 file. Subset 3 kelas (netral, senang, marah) tetap dipakai untuk perbandingan langsung dengan paper acuan | Keputusan kelompok: RAVDESS dipilih karena label bersih dan siap pakai; kelas sedih ditambahkan di atas 3 kelas paper agar tugas tidak sekadar replikasi dan tetap terkendali (4 kelas, bukan 8) | Tinggi |
+| 2026-11-24 | Acuan utama hanya jurnal Sinta 2 (JTIIK 2017); kandidat Sinta 3 tidak dipakai sebagai acuan utama | Syarat dosen: minimal Sinta 2 | Sedang |
+| 2026-11-25 | Pipeline utama memakai pre-emphasis (α=0,97), frame 25 ms / hop 10 ms, window Hamming, VAD, dan CMVN; LPF 3,5 kHz hanya dipakai untuk mereplikasi paper | Paper acuan tidak melaporkan pre-emphasis, window, VAD, maupun normalisasi fitur; batas 3,5 kHz berpotensi menghapus informasi frekuensi tinggi yang membedakan marah dan bahagia | Tinggi |
+| 2026-12-01 | Buang satu file dari pasangan duplikat identik (Actor_07, senang, kalimat 2) → 671 file efektif | MD5 identik; dua salinan tidak menambah informasi dan berisiko dobel-hitung | Rendah |
+| 2026-12-01 | **File WAV tidak dinormalisasi** — raw tetap di `data\raw\ravdess\`. Normalisasi hanya dilakukan di tahap fitur: energi di-*centering* terhadap median RMS per aktor, MFCC dinormalisasi CMVN per file, F0 dinyatakan relatif terhadap baseline pembicara | Peak-normalisasi per file akan menghapus kontras energi antar emosi (marah vs netral) yang justru informatif, sementara gain antar aktor dibuang oleh centering per aktor — sejalan dengan split GroupKFold. F0 dan formant tidak sensitif terhadap gain, jadi tidak perlu normalisasi amplitudo. Gain hanya menggeser c0 MFCC, sehingga CMVN cukup | Tinggi |
+| 2026-12-01 | File stereo di subset (`Actor_20\03-01-03-01-02-01-20.wav`) di-downmix ke mono (rata-rata kanal) saat pemuatan | Dokumentasi RAVDESS menyatakan mono, tetapi 5 file di arsip ternyata 2 kanal | Rendah |
+| 2026-12-01 | Representasi fitur dibedakan: vektor utterance memakai MFCC **mean+std tanpa CMVN**, sekuens HMM memakai MFCC 13 **dengan CMVN per file** | CMVN per file membuat mean tiap koefisien menjadi 0, sehingga vektor utterance kehilangan informasi envelope spektral; pada deret frame, variasi temporal tetap ada sehingga CMVN aman dan menghapus gain/kanal | Sedang |
+| 2026-12-01 | F0 diestimasi dengan **YIN** (60–400 Hz) pada sinyal asli, bukan cepstrum seperti paper acuan | YIN lebih stabil untuk F0 60–400 Hz; paper memakai puncak cepstrum dengan asumsi 250 Hz yang tidak dijustifikasi | Sedang |
+
+## Blockers, Limitations & Next Analytical Step
+
+- **Data limitations:** RAVDESS adalah emosi akting (posed) berbahasa Inggris dengan dua kalimat tetap; tidak ada korpus emosi berbahasa Indonesia yang teridentifikasi, sehingga H-001 dan H-004 belum dapat diuji secara empiris.
+- **Catatan metodologis atas paper acuan (JTIIK 2017):** preprocessing yang dilaporkan hanya LPF cut-off 3,5 kHz, filter FIR, segmentasi 10 ms, LPC, dan DFT. Tidak ada pre-emphasis, windowing, VAD, normalisasi amplitudo, maupun CMVN; sampling rate sumber, orde FIR, orde LPC, dan protokol pembagian data tidak dilaporkan. Akibatnya hasil 86,66% tidak dapat direproduksi persis. Batas 3,5 kHz juga berpotensi membuang energi 4–8 kHz yang relevan untuk membedakan marah dan bahagia — dua kelas yang justru tertukar pada pengujian paper tersebut. Selain itu, paper tidak menjalankan Baum–Welch, forward algorithm, maupun Viterbi: probabilitas transisi ditetapkan manual (Gambar 8) dan klasifikasi pada dasarnya adalah ambang F0 250 Hz ditambah tabel probabilitas. Angka probabilitas yang dilaporkan (0,196; 0,254; 0,045) tidak berjumlah 1, sehingga tidak dapat diperlakukan sebagai posterior.
+- **Current blocker:** Tidak ada. Dataset sudah lokal dan lolos gerbang kualitas dasar; yang tersisa adalah pekerjaan analisis.
+- **Temuan kualitas data (2026-12-01):** (1) tidak ada clipping sama sekali, tetapi level antar kelas berbeda ±17 dB — perlu keputusan normalisasi sebelum ekstraksi fitur; (2) satu pasang file identik (MD5) pada Actor_07; (3) satu file stereo di subset; (4) near-duplikat antar repetisi belum diperiksa dan masih berpotensi menjadi sumber kebocoran bila split tidak per aktor; (5) centering energi per aktor menurunkan std RMS dari **9,57 dB → 9,15 dB** (baseline antar aktor std 4,03 dB) sementara pemisahan kelas tetap utuh: median ter-centering netral **−5,92 dB**, sedih **−5,06**, senang **+3,08**, marah **+9,59**.
+- **Exact next step:** Latih **satu HMM per kelas** (`hmmlearn.GaussianHMM`, 3–5 state left-to-right) pada `output\features_frames.npz`, klasifikasi via $\arg\max_c P(O \mid \lambda_c)$ dengan forward algorithm, evaluasi pada split aktor yang sama seperti baseline (SVM-RBF 0,671) untuk menguji H-006.
