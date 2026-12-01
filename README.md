@@ -66,6 +66,16 @@ Invoke-WebRequest -Uri "https://zenodo.org/records/1188976/files/Audio_Speech_Ac
 Expand-Archive data/raw/Audio_Speech_Actors_01-24.zip -DestinationPath data/raw/ravdess
 ```
 
+Kalau unduhan terputus di tengah jalan (sering terjadi, file 208 MB), ulangi dengan
+resume — jangan mulai dari nol:
+
+```bash
+curl -L -C - -o data/raw/Audio_Speech_Actors_01-24.zip \
+  "https://zenodo.org/records/1188976/files/Audio_Speech_Actors_01-24.zip?download=1"
+```
+
+Cek ukuran file harus tepat **208.468.073 byte** sebelum ekstrak.
+
 Hasil akhir yang benar:
 
 ```
