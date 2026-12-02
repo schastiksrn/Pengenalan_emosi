@@ -1,12 +1,14 @@
-# Analysis State: Klasifikasi Emosi Suara (RAVDESS + HMM) — Tugas Akhir DSP
+# Analysis State: Tugas Akhir DSP
+
+**Judul:** Pengenalan Emosi (Marah, Bahagia, Netral, Sedih) Berdasarkan Suara Menggunakan Ekstraksi Fitur MFCC Berbasis Hamming Window dan FFT dengan Klasifikasi Hidden Markov Model (HMM)
 
 **Schema version:** 1.0
-**Last updated:** 2026-12-01
+**Last updated:** 2026-12-02
 **Status:** In progress
 **Current phase:** Discovery
 **Analysis type:** EXPLORATORY
 **Decision owner / Stakeholder:** Mahasiswa (pemilik proyek); dosen pengampu sebagai penilai
-**Primary notebook / script:** NONE
+**Primary notebook / script:** `notebooks/preprocessing.ipynb` (preprocessing); model belum dibuat
 **Last completed cell:** NONE
 **Last checkpoint at cell:** NONE
 **Data snapshot:** RAVDESS `Audio_Speech_Actors_01-24.zip` (208.468.073 byte, HTTP 200) diunduh 2026-12-01 ke `data\raw\`; 1.440 WAV terverifikasi di `data\raw\ravdess\`, subset 4 kelas = 672 file
@@ -48,7 +50,8 @@ Satu baris = satu file rekaman (bukan frame, bukan sampel). Target **672 baris**
 | Univariate & distribution profiling | **Completed** | `output\features_utterance.csv` | F0 median per gender: pria **154,7 Hz**, wanita **238,0 Hz**. `voiced_ratio` 0,44–0,46 di semua kelas. F0 relatif (semiton, median): marah **+1,59**, senang **+1,15**, sedih **−0,93**, netral **−3,14**. Energi ter-centering per aktor (median dB): marah **+9,67**, senang **+3,32**, sedih **−5,37**, netral **−5,70** |
 | Bivariate / subgroup segmentation | **Completed** | `output\features_utterance.csv` | Urutan arousal konsisten: marah > senang > sedih ≈ netral, baik pada F0 relatif maupun energi. Pemisahan netral vs sedih hampir nol (−5,70 vs −5,37 dB) → prediksi H-003 |
 | Feature extraction (prosodik + spektral) | **Completed** | `scripts\extract_features.py` → `output\features_utterance.csv`, `output\features_frames.npz` | Utterance **672 × 42** (F0 5 fitur, energi 4, MFCC mean/std 26, metadata 6, sisanya turunan); sekuens HMM **672** array, total **113.736 frame** (min 107 / median 165 / max 274). Tidak ada NaN maupun inf |
-| Baseline klasifikasi (SVM & RF, GroupKFold 5-fold per aktor) | **Completed** | `cross_val_predict`, 671 file (duplikat dibuang), 36 fitur | **SVM-RBF akurasi 0,671 / macro-F1 0,645**; **RF akurasi 0,635 / macro-F1 0,605** (peluang acak 0,25; kelas mayoritas 0,286). Kesalahan terbesar: netral→sedih **31**, senang→sedih 31, sedih→senang 30, senang→marah 28 |
+| Baseline statis (SVM & RF, GroupKFold 5-fold per aktor) | **Completed** | `cross_val_predict`, 671 file (duplikat dibuang), 36 fitur | **SVM-RBF akurasi 0,671 / macro-F1 0,645**; **RF akurasi 0,635 / macro-F1 0,605** (peluang acak 0,25; kelas mayoritas 0,286). Kesalahan terbesar: netral→sedih **31**, senang→sedih 31, sedih→senang 30, senang→marah 28 |
+| Pembanding selevel HMM (GMM pada frame MFCC) | Not started | — | Belum dijalankan; protokol ada di bagian Rencana pembanding model |
 | Root-cause & decomposition | N/A | — | Tidak ada KPI yang turun; mode bukan diagnostik |
 | Statistical validation & traps check | Partial | Baseline GroupKFold | Split per aktor sudah dipakai; uji kebocoran acak-vs-aktor (H-002) belum dijalankan |
 | Executive synthesis & recommendations | Not started | — | — |
@@ -62,7 +65,7 @@ Satu baris = satu file rekaman (bukan frame, bukan sampel). Target **672 baris**
 | H-003 | Hypothesis | Kelas netral paling sering tertukar dengan kelas sedih karena keduanya berenergi rendah dan ber-F0 rendah, sehingga jarak prosodiknya kecil. | Baseline SVM: netral→sedih **31** kesalahan (sel terbesar di confusion matrix); median energi ter-centering netral −5,70 vs sedih −5,37 dB | Supported |
 | H-004 | Hypothesis | Akurasi pada uji lintas bahasa (Inggris→Indonesia) turun signifikan dibanding uji dalam bahasa yang sama. | Sintesis literatur cross-corpus SER; belum diuji | Unresolved |
 | H-005 | Hypothesis | Klip film mengandung musik latar dan efek suara; tanpa penyaringan, fitur energi dan MFCC didominasi BGM sehingga akurasi turun dan emosi tertukar. | Opsi klip film tidak dipakai; RAVDESS direkam studio tanpa BGM | Weakened |
-| H-006 | Hypothesis | HMM terlatih pada deret frame MFCC (Baum–Welch, emisi Gaussian) mengungguli baseline vektor utterance (SVM-RBF 0,671) karena memanfaatkan dinamika temporal. | Belum diuji | Unresolved |
+| H-006 | Hypothesis | HMM terlatih pada deret frame MFCC (Baum–Welch, emisi Gaussian) mengungguli GMM pada frame MFCC yang sama dan baseline vektor utterance (SVM-RBF 0,671) karena memanfaatkan dinamika temporal. | Belum diuji | Unresolved |
 
 ## Exploration Coverage
 
@@ -100,6 +103,8 @@ Satu baris = satu file rekaman (bukan frame, bukan sampel). Target **672 baris**
 | 2026-12-01 | File stereo di subset (`Actor_20\03-01-03-01-02-01-20.wav`) di-downmix ke mono (rata-rata kanal) saat pemuatan | Dokumentasi RAVDESS menyatakan mono, tetapi 5 file di arsip ternyata 2 kanal | Rendah |
 | 2026-12-01 | Representasi fitur dibedakan: vektor utterance memakai MFCC **mean+std tanpa CMVN**, sekuens HMM memakai MFCC 13 **dengan CMVN per file** | CMVN per file membuat mean tiap koefisien menjadi 0, sehingga vektor utterance kehilangan informasi envelope spektral; pada deret frame, variasi temporal tetap ada sehingga CMVN aman dan menghapus gain/kanal | Sedang |
 | 2026-12-01 | F0 diestimasi dengan **YIN** (60–400 Hz) pada sinyal asli, bukan cepstrum seperti paper acuan | YIN lebih stabil untuk F0 60–400 Hz; paper memakai puncak cepstrum dengan asumsi 250 Hz yang tidak dijustifikasi | Sedang |
+| 2026-12-02 | Judul proyek memakai **ekstraksi fitur MFCC berbasis Hamming Window dan FFT** dengan HMM sebagai pengklasifikasi | Revisi dosen agar metode PSD terlihat di judul; Hamming dan FFT memang dipakai di pipeline MFCC, bukan label tambahan | Rendah |
+| 2026-12-02 | Pembanding utama HMM ditetapkan **GMM**; SVM/RF tetap sebagai baseline statis | Revisi dosen: pembanding harus selevel dan punya dasar literatur. GMM memakai frame MFCC yang sama dan setara HMM satu state, sehingga selisih performa mengisolasi pemodelan temporal (Sun dkk., 2012; Schuller dkk., 2003) | Tinggi |
 
 ## Blockers, Limitations & Next Analytical Step
 
@@ -107,7 +112,7 @@ Satu baris = satu file rekaman (bukan frame, bukan sampel). Target **672 baris**
 - **Catatan metodologis atas paper acuan (JTIIK 2017):** preprocessing yang dilaporkan hanya LPF cut-off 3,5 kHz, filter FIR, segmentasi 10 ms, LPC, dan DFT. Tidak ada pre-emphasis, windowing, VAD, normalisasi amplitudo, maupun CMVN; sampling rate sumber, orde FIR, orde LPC, dan protokol pembagian data tidak dilaporkan. Akibatnya hasil 86,66% tidak dapat direproduksi persis. Batas 3,5 kHz juga berpotensi membuang energi 4–8 kHz yang relevan untuk membedakan marah dan bahagia — dua kelas yang justru tertukar pada pengujian paper tersebut. Selain itu, paper tidak menjalankan Baum–Welch, forward algorithm, maupun Viterbi: probabilitas transisi ditetapkan manual (Gambar 8) dan klasifikasi pada dasarnya adalah ambang F0 250 Hz ditambah tabel probabilitas. Angka probabilitas yang dilaporkan (0,196; 0,254; 0,045) tidak berjumlah 1, sehingga tidak dapat diperlakukan sebagai posterior.
 - **Current blocker:** Tidak ada. Dataset sudah lokal dan lolos gerbang kualitas dasar; yang tersisa adalah pekerjaan analisis.
 - **Temuan kualitas data (2026-12-01):** (1) tidak ada clipping sama sekali, tetapi level antar kelas berbeda ±17 dB — perlu keputusan normalisasi sebelum ekstraksi fitur; (2) satu pasang file identik (MD5) pada Actor_07; (3) satu file stereo di subset; (4) near-duplikat antar repetisi belum diperiksa dan masih berpotensi menjadi sumber kebocoran bila split tidak per aktor; (5) centering energi per aktor menurunkan std RMS dari **9,57 dB → 9,15 dB** (baseline antar aktor std 4,03 dB) sementara pemisahan kelas tetap utuh: median ter-centering netral **−5,92 dB**, sedih **−5,06**, senang **+3,08**, marah **+9,59**.
-- **Exact next step:** Latih **satu HMM per kelas** (`hmmlearn.GaussianHMM`, 3–5 state left-to-right) pada `output\features_frames.npz`, klasifikasi via $\arg\max_c P(O \mid \lambda_c)$ dengan forward algorithm, evaluasi pada split aktor yang sama seperti baseline (SVM-RBF 0,671) untuk menguji H-006.
+- **Exact next step:** Latih **satu HMM per kelas** (`hmmlearn.GaussianHMM`, 3–5 state left-to-right) dan **satu GMM per kelas** pada `output\features_frames.npz`; klasifikasi HMM via $\arg\max_c P(O \mid \lambda_c)$ dengan forward algorithm, GMM via rata-rata log-likelihood frame. Evaluasi keduanya pada split aktor yang sama (GroupKFold 5-fold, 671 file) dan bandingkan dengan baseline statis SVM-RBF 0,671. Ini menguji H-006 sekaligus memenuhi pembanding selevel yang diminta dosen.
 
 ## Perbandingan metodologi dengan paper acuan
 
@@ -126,6 +131,40 @@ Acuan: Prasetio, Kurniawan, Ichsan (2017), *Pengenalan Emosi Berdasarkan Suara M
 | Kelas dan sumber data | 3 emosi (marah, bahagia, netral) dari rekaman film | RAVDESS 4 emosi (netral, senang, sedih, marah); subset 3 kelas tetap tersedia untuk perbandingan langsung | Label RAVDESS bersih; penambahan kelas sedih membuat tugas bukan sekadar replikasi |
 
 Ringkasnya: perbedaan utama bukan sekadar "mean vs mean+std", melainkan **mean saja → statistik yang mempertahankan variasi temporal**, disertai normalisasi per aktor, split yang bocor-aman, dan HMM yang benar-benar dilatih. Karena itu angka 86,66% paper bukan patokan yang bisa dibandingkan langsung dengan 0,671 kita; patokan kita adalah baseline SVM/RF pada split aktor yang sama.
+
+## Rencana pembanding model
+
+Revisi dosen: pembanding harus selevel dan punya dasar literatur. Keputusan: **GMM menjadi pembanding utama HMM**; SVM/RF tetap dilaporkan sebagai baseline statis, bukan lawan utama.
+
+### Mengapa GMM
+
+GMM dan HMM memakai input yang sama: deret frame MFCC 13 dengan CMVN per file. GMM memodelkan distribusi setiap frame tanpa transisi state; HMM menambahkan transisi. Secara formal GMM adalah HMM satu state, sehingga selisih performa dapat diatribusikan ke pemodelan dinamika temporal, bukan ke perbedaan fitur atau split.
+
+Ini bukan pembanding lemah. Sun dkk. (2012) membandingkan HMM dan GMM pada MFCC untuk 6 emosi bahasa Mandarin dan melaporkan GMM unggul bila akurasi dan biaya komputasi dipertimbangkan, dengan akurasi tertinggi 72,34%. Schuller dkk. (2003) membandingkan HMM frame-level dengan GMM statistik global; Wagner dkk. (2007) merangkumnya sebagai GMM 86,8% vs HMM 77,8% pada setup tersebut. Artinya HMM tidak dijamin menang, dan itu justru membuat perbandingan ini jujur.
+
+### Mengapa SVM/RF bukan pembanding utama
+
+SVM/RF menerima vektor mean/std per utterance, bukan sekuens frame. Perbedaan performanya mencampur dua hal: jenis classifier dan representasi input. Karena itu SVM/RF tetap berguna sebagai kontrol statis (0,671), tetapi bukan lawan selevel HMM. Wagner dkk. (2007) menunjukkan HMM dan SVM pada statistik global bisa setara di level utterance, sementara HMM unggul di unit pendek.
+
+### Protokol perbandingan
+
+1. Data dan split sama: 671 file, GroupKFold 5-fold per aktor; duplikat dibuang.
+2. Representasi sama: MFCC 13 per frame, CMVN per file, hanya frame bersuara.
+3. GMM: satu model per kelas, kovarians diagonal, jumlah komponen ditetapkan atau disamakan dengan HMM; skor utterance = rata-rata log-likelihood frame; prediksi = kelas dengan skor tertinggi.
+4. HMM: satu model per kelas, 3–5 state left-to-right, emisi Gaussian; prediksi = $\arg\max_c P(O \mid \lambda_c)$ via forward algorithm.
+5. Hyperparameter HMM dan GMM di-tuning hanya di dalam fold latih (nested), tidak menyentuh aktor uji.
+6. Laporkan akurasi, macro-F1, confusion matrix, dan waktu latih/inferensi.
+
+### Status
+
+Belum dijalankan. Baseline SVM/RF 0,671 tetap menjadi acuan statis; angka HMM vs GMM belum ada.
+
+### Referensi pembanding
+
+- Sun, M., Jiang, B., & Yuan, J. (2012). Vocal emotion recognition based on HMM and GMM for Mandarin speech. *International Journal of Education and Management Engineering*, 2(3), 25–31. https://doi.org/10.5815/ijeme.2012.03.04
+- Schuller, B., Rigoll, G., & Lang, M. (2003). Hidden Markov model-based speech emotion recognition. *ICASSP 2003*, II-1–4. https://doi.org/10.1109/ICASSP.2003.1202279
+- Wagner, J., Vogt, T., & André, E. (2007). A systematic comparison of different HMM designs for emotion recognition from acted and spontaneous speech. *ACII 2007*, LNCS, 114–125. https://doi.org/10.1007/978-3-540-74889-2_11
+- Wöllmer, M., dkk. (2010). Context-sensitive multimodal emotion recognition from speech and facial expression using bidirectional LSTM modeling. *Interspeech 2010*.
 
 ## Lampiran: Kamus Fitur
 
