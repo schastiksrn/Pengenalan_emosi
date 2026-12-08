@@ -323,7 +323,7 @@ class DemoApp(tk.Tk):
             title="Pilih audio",
             initialdir=str(PROJECT / "data" / "demo"),
             filetypes=[
-                ("Berkas audio", "*.wav *.mp3 *.flac *.ogg *.m4a"),
+                ("Berkas audio", "*.wav *.mp3 *.flac *.ogg"),
                 ("Semua berkas", "*.*"),
             ],
         )
