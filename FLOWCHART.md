@@ -15,7 +15,7 @@ untuk melihat transformasi file dari data mentah sampai keluaran. Keduanya salin
 Tahap metadata dan ekstraksi fitur juga tersedia sebagai `notebooks/preprocessing.ipynb`.
 Jalankan **Run All** dari root proyek; keluarnya identik dengan dua skrip di `scripts/`.
 
-Status per 2026-12-01.
+Status per 2026-12-08.
 
 ## 1. Alur utama
 
@@ -28,10 +28,12 @@ flowchart TD
     D --> E
     E --> F1["output/features_utterance.csv<br/>672 x 42 (vektor per file)"]
     E --> F2["output/features_frames.npz<br/>672 sekuens T x 13 (per frame)"]
-    F1 --> G1["Baseline: SVM-RBF / RandomForest<br/>acc 0,671 / 0,635"]
-    F2 --> G2["Metode utama: HMM per kelas<br/>GaussianHMM + Baum-Welch"]
+    F1 --> G1["Baseline statis: SVM-RBF / Random Forest<br/>acc 0,671 / 0,635"]
+    F2 --> G2["Pembanding selevel: GMM per kelas<br/>MFCC 13 per frame"]
+    F2 --> G3["Metode utama: HMM per kelas<br/>GaussianHMM + Baum-Welch"]
     G1 --> H["Evaluasi GroupKFold per aktor<br/>akurasi, macro-F1, confusion matrix"]
     G2 --> H
+    G3 --> H
     H --> I["Pembahasan + laporan"]
 ```
 
@@ -73,11 +75,11 @@ data/raw/ravdess/  --  1.440 WAV @ 48 kHz
         v                           v
 build_metadata.py           extract_features.py
         |                           |
-        v                           +--> features_utterance.csv (672x42) --> SVM / RF
+        v                           +--> features_utterance.csv (672x42) --> SVM / RF (baseline)
 metadata_ravdess.csv  -----+        |
-   (672x19)                 |        +--> features_frames.npz (672xTx13) --> HMM per kelas
-                            |                                                    |
-                            +----------------> GroupKFold per aktor <-------------+
+   (672x19)                 |        +--> features_frames.npz (672xTx13) --+--> GMM (pembanding)
+                            |                                              +--> HMM (utama)
+                            +----------------> GroupKFold per aktor <------+
                                                      |
                                                      v
                                    akurasi - macro-F1 - confusion matrix
@@ -90,10 +92,11 @@ metadata_ravdess.csv  -----+        |
 | 1 | Unduh dataset | Zenodo v1.0.0 | 1.440 WAV di `data/raw/ravdess/` | Selesai |
 | 2 | Tabel metadata | `build_metadata.py` | `metadata_ravdess.csv` 672 x 19 | Selesai |
 | 3 | Ekstraksi fitur | `extract_features.py` | `features_utterance.csv`, `features_frames.npz` | Selesai |
-| 4 | Baseline | inline (sklearn) | SVM 0,671 / RF 0,635 | Selesai |
-| 5 | Model HMM | belum ada | probabilitas per kelas | Belum |
-| 6 | Ablasi fitur | belum ada | 3 fitur vs 33 fitur | Belum |
-| 7 | Laporan | — | dokumen | Belum |
+| 4 | Baseline statis | inline (sklearn) | SVM 0,671 / RF 0,635 | Selesai |
+| 5 | Pembanding GMM | `notebooks/evaluasi_model.ipynb` | GMM 0,519 / macro-F1 0,514 | Selesai |
+| 6 | Model HMM | `notebooks/evaluasi_model.ipynb` | HMM 0,411 / macro-F1 0,384 | Selesai |
+| 7 | Ablasi fitur | belum ada | 3 fitur vs 33 fitur | Belum |
+| 8 | Laporan | `HASIL_DAN_PEMBAHASAN.md` | sintesis hasil | Selesai (draf) |
 
 ## 5. Aturan yang mengikat alur
 
@@ -102,7 +105,7 @@ metadata_ravdess.csv  -----+        |
 | Split **per aktor** (GroupKFold), bukan acak per file | Mencegah model menghafal identitas pembicara |
 | WAV **tidak** dinormalisasi di disk | Kontras energi antar emosi tetap utuh |
 | Energi di-centering per aktor | Membuang baseline gain rekaman |
-| MFCC pakai CMVN hanya untuk sekuens HMM | Pada vektor utterance, mean justru membawa informasi |
+| MFCC pakai CMVN hanya untuk sekuens GMM/HMM | Pada vektor utterance, mean justru membawa informasi |
 | Laporan memakai **macro-F1**, bukan hanya akurasi | Kelas netral hanya 96 file vs 192 |
 | Satu file duplikat dibuang | 672 -> 671 file efektif |
 

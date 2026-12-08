@@ -14,7 +14,6 @@ from matplotlib.patches import Ellipse, FancyArrowPatch, FancyBboxPatch, Patch, 
 PROC = dict(fc="#DCE9F7", ec="#2F5D8A")
 DEC = dict(fc="#FFF2CC", ec="#B8860B")
 IO = dict(fc="#E2EFDA", ec="#4E7A3A")
-PEND = dict(fc="#EDEDED", ec="#999999", ls="--")
 TERM = dict(fc="#1F3864", ec="#1F3864")
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -71,8 +70,9 @@ def main():
     decision(ax, 50, 54.5, 32, 10, "Ada duplikat /\nfile rusak?")
     process(ax, 50, 43, 48, 6.5, "Ekstraksi fitur\nF0 relatif · energi · MFCC 13")
     decision(ax, 50, 31.5, 30, 10, "Model mana?")
-    process(ax, 25, 20, 34, 7, "Latih baseline\n SVM-RBF dan RandomForest", PEND)
-    process(ax, 75, 20, 34, 7, "Latih HMM per kelas\nGaussianHMM", PEND)
+    process(ax, 17, 20, 28, 7, "Baseline statis\nSVM-RBF / RF", fs=9)
+    process(ax, 50, 20, 28, 7, "Pembanding selevel\nGMM per kelas", fs=9)
+    process(ax, 83, 20, 28, 7, "Metode utama\nHMM per kelas", fs=9)
     process(ax, 50, 10, 50, 6.5, "Evaluasi GroupKFold per aktor\nakurasi · macro-F1 · confusion matrix")
     terminator(ax, 50, 2.5, 20, 5, "END")
 
@@ -99,14 +99,14 @@ def main():
     arrow(ax, (85, 51.3), (57, 46.8), "angle,angleA=-90,angleB=180,rad=6")
 
     # cabang model
-    arrow(ax, (35, 31.5), (25, 23.9), "angle,angleA=180,angleB=90,rad=5")
-    arrow(ax, (65, 31.5), (75, 23.9), "angle,angleA=0,angleB=90,rad=5")
-    ax.text(30.5, 33.4, "pembanding", fontsize=8.5, color="#555555", ha="center")
-    ax.text(69.5, 33.4, "utama", fontsize=8.5, color="#555555", ha="center")
+    arrow(ax, (35, 31.5), (17, 23.9), "angle,angleA=180,angleB=90,rad=5")
+    arrow(ax, (50, 26.5), (50, 23.9))
+    arrow(ax, (65, 31.5), (83, 23.9), "angle,angleA=0,angleB=90,rad=5")
 
     # konvergensi ke evaluasi
-    arrow(ax, (25, 16.5), (43, 13.5))
-    arrow(ax, (75, 16.5), (57, 13.5))
+    arrow(ax, (17, 16.5), (43, 13.5))
+    arrow(ax, (50, 16.5), (50, 13.5))
+    arrow(ax, (83, 16.5), (57, 13.5))
     arrow(ax, (50, 6.7), (50, 5.1))
 
     handles = [
@@ -114,7 +114,6 @@ def main():
         Patch(fc=PROC["fc"], ec=PROC["ec"], label="Proses"),
         Patch(fc=DEC["fc"], ec=DEC["ec"], label="Keputusan"),
         Patch(fc=IO["fc"], ec=IO["ec"], label="Input / tindakan data"),
-        Patch(fc=PEND["fc"], ec=PEND["ec"], ls="--", label="Belum dijalankan"),
     ]
     ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.0, 0.0),
               frameon=False, fontsize=9, ncol=5, handlelength=1.5)

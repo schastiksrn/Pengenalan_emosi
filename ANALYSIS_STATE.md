@@ -3,14 +3,14 @@
 **Judul:** Pengenalan Emosi (Marah, Bahagia, Netral, Sedih) Berdasarkan Suara Menggunakan Ekstraksi Fitur MFCC Berbasis Hamming Window dan FFT dengan Klasifikasi Hidden Markov Model (HMM)
 
 **Schema version:** 1.0
-**Last updated:** 2026-12-02
+**Last updated:** 2026-12-08
 **Status:** In progress
-**Current phase:** Discovery
+**Current phase:** Evaluation
 **Analysis type:** EXPLORATORY
 **Decision owner / Stakeholder:** Mahasiswa (pemilik proyek); dosen pengampu sebagai penilai
-**Primary notebook / script:** `notebooks/preprocessing.ipynb` (preprocessing); model belum dibuat
-**Last completed cell:** NONE
-**Last checkpoint at cell:** NONE
+**Primary notebook / script:** `notebooks/preprocessing.ipynb` (fitur); `notebooks/evaluasi_model.ipynb` (evaluasi GMM/HMM)
+**Last completed cell:** `notebooks/evaluasi_model.ipynb` (sel evaluasi out-of-fold)
+**Last checkpoint at cell:** hasil 671 file tersimpan di `output/model_evaluation/`
 **Data snapshot:** RAVDESS `Audio_Speech_Actors_01-24.zip` (208.468.073 byte, HTTP 200) diunduh 2026-12-01 ke `data\raw\`; 1.440 WAV terverifikasi di `data\raw\ravdess\`, subset 4 kelas = 672 file
 
 **Project root:** `E:\PSD\proyek_emosi_suara\` — `data\raw\` (zip + 1.440 WAV), `data\processed\` (tabel metadata), `scripts\`, `output\` (fitur & model)
@@ -56,7 +56,7 @@ Satu baris = satu file rekaman (bukan frame, bukan sampel). Target **672 baris**
 | Demo presentasi audio | **Completed** | `notebooks/demo_presentasi.ipynb`; `output\demo_pipeline\` | GMM 5 komponen dan HMM 5 state per kelas dilatih pada 671 rekaman. Notebook menampilkan tabel performa empat model, prediksi out-of-fold keempat model untuk satu file RAVDESS, lalu prediksi GMM dan HMM untuk audio baru. Audio contoh 1,33 detik berbahasa Indonesia diprediksi **sedih** oleh GMM dan **netral** oleh HMM. SVM/RF tidak dijalankan untuk audio baru karena fiturnya memerlukan baseline aktor. |
 | Root-cause & decomposition | N/A | — | Tidak ada KPI yang turun; mode bukan diagnostik |
 | Statistical validation & traps check | Partial | `notebooks/audit_validasi.ipynb` | SVM GroupKFold vs stratified random 5-fold: macro-F1 **0,563 vs 0,577**; random split memiliki 24 aktor overlap di setiap fold. Hasil satu seed; belum membuktikan sebab-akibat. Near-duplicate screen dilakukan; kandidat waveform teratas belum didengar satu per satu. |
-| Executive synthesis & recommendations | Not started | — | — |
+| Executive synthesis & recommendations | **Completed** | `HASIL_DAN_PEMBAHASAN.md` | Sintesis hasil, diagnostik HMM, keterbatasan, dan kesimpulan |
 
 ## Hypotheses & Findings Ledger
 
@@ -114,7 +114,7 @@ Satu baris = satu file rekaman (bukan frame, bukan sampel). Target **672 baris**
 - **Catatan metodologis atas paper acuan (JTIIK 2017):** preprocessing yang dilaporkan hanya LPF cut-off 3,5 kHz, filter FIR, segmentasi 10 ms, LPC, dan DFT. Tidak ada pre-emphasis, windowing, VAD, normalisasi amplitudo, maupun CMVN; sampling rate sumber, orde FIR, orde LPC, dan protokol pembagian data tidak dilaporkan. Akibatnya hasil 86,66% tidak dapat direproduksi persis. Batas 3,5 kHz juga berpotensi membuang energi 4–8 kHz yang relevan untuk membedakan marah dan bahagia — dua kelas yang justru tertukar pada pengujian paper tersebut. Selain itu, paper tidak menjalankan Baum–Welch, forward algorithm, maupun Viterbi: probabilitas transisi ditetapkan manual (Gambar 8) dan klasifikasi pada dasarnya adalah ambang F0 250 Hz ditambah tabel probabilitas. Angka probabilitas yang dilaporkan (0,196; 0,254; 0,045) tidak berjumlah 1, sehingga tidak dapat diperlakukan sebagai posterior.
 - **Current blocker:** Tidak ada. Dataset sudah lokal dan lolos gerbang kualitas dasar; yang tersisa adalah pekerjaan analisis.
 - **Temuan kualitas data (2026-12-01):** (1) tidak ada clipping sama sekali, tetapi level antar kelas berbeda ±17 dB — perlu keputusan normalisasi sebelum ekstraksi fitur; (2) satu pasang file identik (MD5) pada Actor_07; (3) satu file stereo di subset; (4) near-duplikat antar repetisi belum diperiksa dan masih berpotensi menjadi sumber kebocoran bila split tidak per aktor; (5) centering energi per aktor menurunkan std RMS dari **9,57 dB → 9,15 dB** (baseline antar aktor std 4,03 dB) sementara pemisahan kelas tetap utuh: median ter-centering netral **−5,92 dB**, sedih **−5,06**, senang **+3,08**, marah **+9,59**.
-- **Exact next step:** Fit HMM fold kelima untuk kelas marah konvergen pada iterasi **107/300**; macro-F1 fold dan keseluruhan tidak berubah setelah penggantian model. Split acak memberi macro-F1 **0,014** lebih tinggi dengan overlap semua aktor; hasil ini hanya satu seed. Screen near-duplicate menemukan satu duplikat identik dan belum mengonfirmasi pasangan tambahan; tinjau lima kandidat MFCC teratas secara audio jika keputusan eksklusi dibutuhkan. Sintesis laporan ada di `HASIL_DAN_PEMBAHASAN.md`; audit dapat diulang di `notebooks/audit_validasi.ipynb`.
+- **Exact next step:** Tidak ada blocker. Pekerjaan berikutnya adalah eksperimen lanjutan HMM (fitur T×15 yang menyertakan F0/energi per frame, MFCC delta, atau variasi jumlah state) untuk menguji apakah keterbatasan dinamika temporal bisa diperbaiki; ablasi fitur 3 vs 33 fitur juga belum dijalankan. Hasil evaluasi saat ini tersedia di `HASIL_DAN_PEMBAHASAN.md`.
 
 ## Perbandingan metodologi dengan paper acuan
 
