@@ -1,0 +1,3 @@
+split,accuracy,macro_f1,mean_actor_overlap
+GroupKFold actor,0.5663189269746647,0.5626405909014605,0.0
+StratifiedKFold random,0.5812220566318927,0.5767798765890056,24.0

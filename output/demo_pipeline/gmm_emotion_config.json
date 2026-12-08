@@ -1,0 +1,19 @@
+{
+  "model": "GaussianMixture per emotion",
+  "classes": [
+    "netral",
+    "senang",
+    "sedih",
+    "marah"
+  ],
+  "n_components": 5,
+  "covariance_type": "diag",
+  "feature_shape": "MFCC 13 per voiced frame, CMVN per file",
+  "sample_rate": 16000,
+  "frame_length": 400,
+  "hop_length": 160,
+  "n_mels": 40,
+  "preemphasis": 0.97,
+  "training_files": 671,
+  "random_state": 17
+}

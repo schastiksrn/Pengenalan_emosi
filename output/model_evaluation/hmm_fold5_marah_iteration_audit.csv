@@ -1,0 +1,3 @@
+emotion,states,max_iter,iterations,last_logprob_delta,converged_by_tolerance,hit_iteration_limit
+marah,5,100,100,0.01886377582559362,False,True
+marah,5,300,107,0.006913231918588281,True,False

@@ -1,0 +1,3 @@
+run,fold5_macro_f1,overall_macro_f1
+existing 100-iteration model,0.36902379639958305,0.3843378031667705
+refit fold5 marah at 300,0.36902379639958305,0.3843378031667705

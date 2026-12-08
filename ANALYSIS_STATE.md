@@ -51,10 +51,11 @@ Satu baris = satu file rekaman (bukan frame, bukan sampel). Target **672 baris**
 | Bivariate / subgroup segmentation | **Completed** | `output\features_utterance.csv` | Urutan arousal konsisten: marah > senang > sedih ≈ netral, baik pada F0 relatif maupun energi. Pemisahan netral vs sedih hampir nol (−5,70 vs −5,37 dB) → prediksi H-003 |
 | Feature extraction (prosodik + spektral) | **Completed** | `scripts\extract_features.py` → `output\features_utterance.csv`, `output\features_frames.npz` | Utterance **672 × 42** (F0 5 fitur, energi 4, MFCC mean/std 26, metadata 6, sisanya turunan); sekuens HMM **672** array, total **113.736 frame** (min 107 / median 165 / max 274). Tidak ada NaN maupun inf |
 | Baseline statis (SVM & RF, GroupKFold 5-fold per aktor) | **Completed** | `cross_val_predict`, 671 file (duplikat dibuang), 36 fitur | **SVM-RBF akurasi 0,671 / macro-F1 0,645**; **RF akurasi 0,635 / macro-F1 0,605** (peluang acak 0,25; kelas mayoritas 0,286). Kesalahan terbesar: netral→sedih **31**, senang→sedih 31, sedih→senang 30, senang→marah 28 |
-| Pembanding selevel HMM (GMM pada frame MFCC) | **Completed** | `scripts/evaluate_models.py`; `output\model_evaluation\` | GroupKFold 5-fold per aktor, 671 file; nested GroupKFold 2-fold memilih 5 komponen di semua outer fold. GMM akurasi **0,519 / macro-F1 0,514**; HMM left-to-right 5-state **0,417 / 0,399**. HMM audit pada 20 model outer-fold: **16/20** mencapai batas 25 iterasi; **15/20** berhenti tanpa memenuhi toleransi 0,01, sementara **5/20** memenuhi toleransi. Per-class dan per-fold ada di `class_metrics.csv`, `fold_metrics.csv`, `hmm_fit_diagnostics.csv`. |
-| Baseline pitch + energi (SVM-RBF & RF) | **Completed** | `scripts/evaluate_models.py`; enam fitur prosodik | Split sama; SVM class-balanced **0,566 / macro-F1 0,563**; RF class-balanced **0,544 / 0,532**. Eksperimen ini tidak mengganti baseline 36 fitur di atas. |
+| Pembanding selevel HMM (GMM pada frame MFCC) | **Completed** | `notebooks/evaluasi_model.ipynb`; `output\model_evaluation\` | GroupKFold 5-fold per aktor, 671 file; nested GroupKFold 2-fold memilih 5 komponen di semua outer fold. Notebook `notebooks/evaluasi_model.ipynb`; GMM akurasi **0,519 / macro-F1 0,514**; HMM left-to-right 5-state **0,411 / 0,384**. Dengan batas 100 iterasi, **19/20** model outer-fold memenuhi toleransi 0,01; satu fit masih mencapai batas. Per-class dan per-fold tersimpan di `output\model_evaluation\`. |
+| Baseline pitch + energi (SVM-RBF & RF) | **Completed** | `notebooks/evaluasi_model.ipynb`; enam fitur prosodik | Split sama; SVM class-balanced **0,566 / macro-F1 0,563**; RF class-balanced **0,544 / 0,532** (hasil kini juga dapat direproduksi dari notebook evaluasi). Eksperimen ini tidak mengganti baseline 36 fitur di atas. |
+| Demo pipeline audio baru | **Completed** | `notebooks/demo_suara_baru.ipynb`; `output\demo_pipeline\` | GMM final 5 komponen per kelas dilatih pada 671 rekaman; preprocessing dan inferensi audio tersedia. Belum ada rekaman baru dari pengguna. Smoke check fungsi pada WAV RAVDESS berlabel netral menghasilkan prediksi sedih; demonstrasi harus menyebut keterbatasan performa. |
 | Root-cause & decomposition | N/A | — | Tidak ada KPI yang turun; mode bukan diagnostik |
-| Statistical validation & traps check | Partial | GroupKFold untuk baseline dan evaluasi model | Evaluasi baru memakai 5-fold per aktor; uji kebocoran acak-vs-aktor (H-002) dan variasi skor per aktor belum dijalankan |
+| Statistical validation & traps check | Partial | `notebooks/audit_validasi.ipynb` | SVM GroupKFold vs stratified random 5-fold: macro-F1 **0,563 vs 0,577**; random split memiliki 24 aktor overlap di setiap fold. Hasil satu seed; belum membuktikan sebab-akibat. Near-duplicate screen dilakukan; kandidat waveform teratas belum didengar satu per satu. |
 | Executive synthesis & recommendations | Not started | — | — |
 
 ## Hypotheses & Findings Ledger
@@ -62,11 +63,11 @@ Satu baris = satu file rekaman (bukan frame, bukan sampel). Target **672 baris**
 | ID | Type | Statement | Evidence / Cell | Status |
 |---|---|---|---|---|
 | H-001 | Hypothesis | Fitur prosodik (pitch/F0, energi) lebih tahan terhadap perbedaan bahasa dibanding fitur spektral (MFCC), sehingga transfer Inggris→Indonesia lebih baik pada pipeline prosodik. | Sintesis literatur; belum diuji pada data | Unresolved |
-| H-002 | Hypothesis | Split acak per file menghasilkan akurasi lebih tinggi daripada split per aktor, karena model menghafal identitas pembicara (kebocoran). | Belum diuji | Unresolved |
+| H-002 | Hypothesis | Split acak per file menghasilkan akurasi lebih tinggi daripada split per aktor, karena model menghafal identitas pembicara (kebocoran). | SVM pitch+energi: macro-F1 random **0,577** vs aktor **0,563** (+0,014); semua fold random mencampur **24 aktor** train/test. Satu seed; efek kecil dan tidak cukup untuk menyimpulkan model menghafal identitas. | supported |
 | H-003 | Hypothesis | Kelas netral paling sering tertukar dengan kelas sedih karena keduanya berenergi rendah dan ber-F0 rendah, sehingga jarak prosodiknya kecil. | Baseline SVM: netral→sedih **31** kesalahan (sel terbesar di confusion matrix); median energi ter-centering netral −5,70 vs sedih −5,37 dB | Supported |
 | H-004 | Hypothesis | Akurasi pada uji lintas bahasa (Inggris→Indonesia) turun signifikan dibanding uji dalam bahasa yang sama. | Sintesis literatur cross-corpus SER; belum diuji | Unresolved |
 | H-005 | Hypothesis | Klip film mengandung musik latar dan efek suara; tanpa penyaringan, fitur energi dan MFCC didominasi BGM sehingga akurasi turun dan emosi tertukar. | Opsi klip film tidak dipakai; RAVDESS direkam studio tanpa BGM | Weakened |
-| H-006 | Hypothesis | HMM terlatih pada deret frame MFCC (Baum-Welch, emisi Gaussian) mengungguli GMM pada frame MFCC yang sama dan baseline vektor utterance (SVM-RBF 0,671) karena memanfaatkan dinamika temporal. | GroupKFold 5-fold per aktor: HMM **0,417 akurasi / 0,399 macro-F1**, GMM **0,519 / 0,514**; HMM di bawah baseline statis 36 fitur SVM **0,671 / 0,645** dari eksperimen lama. Audit HMM: **16/20** model mencapai batas 25 iterasi; **15/20** belum memenuhi toleransi 0,01. Class/fold metrics dan confusion matrix tersimpan di `output\model_evaluation\`. | contradicted |
+| H-006 | Hypothesis | HMM terlatih pada deret frame MFCC (Baum-Welch, emisi Gaussian) mengungguli GMM pada frame MFCC yang sama dan baseline vektor utterance (SVM-RBF 0,671) karena memanfaatkan dinamika temporal. | GroupKFold 5-fold per aktor: HMM **0,411 akurasi / 0,384 macro-F1**, GMM **0,519 / 0,514**; HMM di bawah baseline statis 36 fitur SVM **0,671 / 0,645** dari eksperimen lama. Notebook evaluasi dengan batas 100 iterasi: **19/20** fit HMM memenuhi toleransi 0,01, satu mencapai batas; macro-F1 HMM tetap di bawah GMM. Skor per kelas/fold dan confusion matrix tersimpan di `output\model_evaluation\`. | contradicted |
 
 ## Exploration Coverage
 
@@ -79,15 +80,15 @@ Satu baris = satu file rekaman (bukan frame, bukan sampel). Target **672 baris**
 | Clipping (share \|x\| ≥ 0,99) | **Completed** | Peak per file | **0 file** ter-clip; peak tertinggi hanya 0,37 → rekaman sangat konservatif levelnya |
 | Near-silence / dead channel | **Completed** | RMS per file | Tidak ada kanal mati; RMS terendah −63,7 dBFS (`Actor_09\03-01-04-...-09.wav`) tapi peak tetap > 0,01 |
 | Distribusi durasi | **Completed** | 672 file | min 3,07 s / median 3,67 s / max 5,11 s; tidak ada file < 2 s |
-| Duplikat & near-duplikat | Partial | MD5 seluruh 1.440 | 1 pasang identik (Actor_07, senang, kalimat 2, repetisi 1 vs 2). Near-duplikat (korelasi MFCC) **belum** dihitung |
+| Duplikat & near-duplikat | Partial | MD5 seluruh 1.440; MFCC-DTW pada 912 pasangan subset; waveform pada 5 kandidat teratas | 1 pasang identik (Actor_07) terkonfirmasi. Lima pasangan non-identik teratas punya korelasi waveform **0,156–0,327** vs **1,000** untuk pasangan identik; belum ada near-duplicate tambahan yang terkonfirmasi. Kandidat bisa didengar manual bila eksklusi diperlukan. |
 | Keseimbangan kelas | **Verified** | Hitung per kode emosi | netral **96** vs senang/sedih/marah **192** masing-masing (1:2); penanganan belum diputuskan |
 | Cakupan aktor | **Verified** | Hitung per aktor | 24 aktor × **28** file, tiap aktor punya keempat emosi → GroupKFold aman |
-| Kebocoran split | Not started | — | Protokol GroupKFold per aktor belum diterapkan |
+| Kebocoran split | **Verified** | `notebooks/audit_validasi.ipynb` | Random split mencampur aktor yang sama pada train/test; GroupKFold menjaga overlap **0**. |
 | Kesesuaian lintas bahasa | Not started | — | Belum ada korpus emosi bahasa Indonesia |
 | Preprocessing & parameter audio (resample, pre-emphasis, window, VAD, CMVN) | **Implemented** | `scripts\extract_features.py` | Resample 16 kHz, pre-emphasis α=0,97, frame 25 ms (400) / hop 10 ms (160), Hamming, n_fft 512, 40 mel, 13 MFCC, VAD top_db 30, F0 via YIN 60–400 Hz |
 | Ekstraksi fitur & kualitas matriks | **Completed** | `output\features_utterance.csv`, `output\features_frames.npz` | 672 × 42; **0 NaN, 0 inf**; 672 sekuens frame, 113.736 frame total; CMVN terverifikasi (mean 0, std 1 per koefisien) |
 | Baseline klasifikasi | **Completed** | GroupKFold 5-fold per aktor, 671 file | SVM-RBF **0,671** akurasi / **0,645** macro-F1; RF 0,635 / 0,605 |
-| Kebocoran split | Partial | Baseline GroupKFold | GroupKFold per aktor sudah dipakai; pembanding split acak (H-002) belum dijalankan |
+| Kebocoran split | Partial | `notebooks/audit_validasi.ipynb`; SVM pitch+energi | Random vs actor macro-F1 **0,577 vs 0,563**; selisih kecil, satu seed, interpretasi masih terbatas. |
 | Opsi korpus klip film Indonesia | Not started | — | Tidak dipakai (dataset dikunci RAVDESS); dicatat sebagai alternatif bila butuh data berbahasa Indonesia |
 
 ## Key Decisions & Assumptions
@@ -113,7 +114,7 @@ Satu baris = satu file rekaman (bukan frame, bukan sampel). Target **672 baris**
 - **Catatan metodologis atas paper acuan (JTIIK 2017):** preprocessing yang dilaporkan hanya LPF cut-off 3,5 kHz, filter FIR, segmentasi 10 ms, LPC, dan DFT. Tidak ada pre-emphasis, windowing, VAD, normalisasi amplitudo, maupun CMVN; sampling rate sumber, orde FIR, orde LPC, dan protokol pembagian data tidak dilaporkan. Akibatnya hasil 86,66% tidak dapat direproduksi persis. Batas 3,5 kHz juga berpotensi membuang energi 4–8 kHz yang relevan untuk membedakan marah dan bahagia — dua kelas yang justru tertukar pada pengujian paper tersebut. Selain itu, paper tidak menjalankan Baum–Welch, forward algorithm, maupun Viterbi: probabilitas transisi ditetapkan manual (Gambar 8) dan klasifikasi pada dasarnya adalah ambang F0 250 Hz ditambah tabel probabilitas. Angka probabilitas yang dilaporkan (0,196; 0,254; 0,045) tidak berjumlah 1, sehingga tidak dapat diperlakukan sebagai posterior.
 - **Current blocker:** Tidak ada. Dataset sudah lokal dan lolos gerbang kualitas dasar; yang tersisa adalah pekerjaan analisis.
 - **Temuan kualitas data (2026-12-01):** (1) tidak ada clipping sama sekali, tetapi level antar kelas berbeda ±17 dB — perlu keputusan normalisasi sebelum ekstraksi fitur; (2) satu pasang file identik (MD5) pada Actor_07; (3) satu file stereo di subset; (4) near-duplikat antar repetisi belum diperiksa dan masih berpotensi menjadi sumber kebocoran bila split tidak per aktor; (5) centering energi per aktor menurunkan std RMS dari **9,57 dB → 9,15 dB** (baseline antar aktor std 4,03 dB) sementara pemisahan kelas tetap utuh: median ter-centering netral **−5,92 dB**, sedih **−5,06**, senang **+3,08**, marah **+9,59**.
-- **Exact next step:** Ulangi HMM dengan iterasi cukup dan catat log-likelihood hingga konvergen, lalu evaluasi kestabilan skor per aktor dan confusion matrix. Audit kelas/fold sudah tersimpan di `output\model_evaluation\`; pipeline dapat diulang dengan `python scripts/evaluate_models.py`.
+- **Exact next step:** Fit HMM fold kelima untuk kelas marah konvergen pada iterasi **107/300**; macro-F1 fold dan keseluruhan tidak berubah setelah penggantian model. Split acak memberi macro-F1 **0,014** lebih tinggi dengan overlap semua aktor; hasil ini hanya satu seed. Screen near-duplicate menemukan satu duplikat identik dan belum mengonfirmasi pasangan tambahan; tinjau lima kandidat MFCC teratas secara audio jika keputusan eksklusi dibutuhkan. Sintesis laporan ada di `HASIL_DAN_PEMBAHASAN.md`; audit dapat diulang di `notebooks/audit_validasi.ipynb`.
 
 ## Perbandingan metodologi dengan paper acuan
 
@@ -153,12 +154,12 @@ SVM/RF menerima vektor mean/std per utterance, bukan sekuens frame. Perbedaan pe
 2. Representasi sama: MFCC 13 per frame, CMVN per file, hanya frame bersuara.
 3. GMM: satu model per kelas, kovarians diagonal, jumlah komponen ditetapkan atau disamakan dengan HMM; skor utterance = rata-rata log-likelihood frame; prediksi = kelas dengan skor tertinggi.
 4. HMM: satu model per kelas, 3 atau 5 state left-to-right, emisi Gaussian; skor prediksi = log-likelihood forward per frame.
-5. Jumlah komponen/state dipilih di dalam data latih dengan GroupKFold 2-fold; aktor uji outer tidak disentuh. HMM dibatasi 25 iterasi agar evaluasi selesai; konvergensinya belum dicatat.
+5. Jumlah komponen/state dipilih di dalam data latih dengan GroupKFold 2-fold; aktor uji outer tidak disentuh. HMM memakai batas 100 iterasi; 19/20 fit outer-fold memenuhi toleransi dan satu mencapai batas.
 6. Laporkan akurasi, macro-F1, confusion matrix, dan waktu evaluasi CV.
 
 ### Status
 
-Selesai sebagai evaluasi awal. GMM **0,519 / 0,514 macro-F1** mengungguli HMM **0,417 / 0,399** pada konfigurasi ini; SVM dan RF pitch+energi masing-masing mencapai macro-F1 **0,563** dan **0,532**. Hasil tersedia di `output\model_evaluation\`; HMM belum konvergen pada 15 dari 20 model outer-fold (batas 25 iterasi); confusion dan skor per kelas/fold sudah diaudit.
+Selesai sebagai evaluasi awal. GMM **0,519 / 0,514 macro-F1** mengungguli HMM **0,411 / 0,384** pada konfigurasi ini; SVM dan RF pitch+energi masing-masing mencapai macro-F1 **0,563** dan **0,532**. Hasil tersedia di `output\model_evaluation\`; HMM masih belum konvergen pada satu fit outer-fold (batas 100 iterasi); pada run ini macro-F1 HMM **0,384**, di bawah GMM **0,514**.
 
 ### Referensi pembanding
 
