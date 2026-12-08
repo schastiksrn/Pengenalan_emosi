@@ -1,0 +1,21 @@
+{
+  "classes": [
+    "netral",
+    "senang",
+    "sedih",
+    "marah"
+  ],
+  "features": "MFCC 13 per voiced frame, CMVN per file",
+  "gmm": {
+    "n_components": 5,
+    "covariance_type": "diag"
+  },
+  "hmm": {
+    "states": 5,
+    "topology": "left-to-right",
+    "n_iter": 100,
+    "tol": 0.01
+  },
+  "training_files": 671,
+  "random_state": 17
+}
