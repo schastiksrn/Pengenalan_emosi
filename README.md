@@ -21,10 +21,14 @@ proyek_emosi_suara/
 │   └── processed/
 │       └── metadata_ravdess.csv
 ├── notebooks/
-│   └── preprocessing.ipynb    # metadata + ekstraksi fitur (Run All)
+│   ├── preprocessing.ipynb    # metadata + ekstraksi fitur (Run All)
+│   ├── evaluasi_model.ipynb   # GMM, HMM, dan baseline
+│   └── demo_presentasi.ipynb  # demo presentasi per model
 ├── scripts/                   # alternatif CLI, keluaran identik
 │   ├── build_metadata.py      # nama file + header WAV -> tabel metadata
-│   └── extract_features.py    # tabel metadata -> matriks fitur
+│   ├── extract_features.py    # tabel metadata -> matriks fitur
+│   ├── evaluate_models.py     # evaluasi GMM, HMM, SVM/RF
+│   └── demo_gui.py            # demo GUI tkinter
 └── output/
     ├── features_utterance.csv # 672 x 42, untuk SVM/RF
     └── features_frames.npz    # 672 sekuens (T x 13), untuk HMM
@@ -114,6 +118,16 @@ Keluaran:
 | `build_metadata.py` | `data/processed/metadata_ravdess.csv` — 672 baris × 19 kolom |
 | `extract_features.py` | `output/features_utterance.csv` — 672 × 42 |
 | | `output/features_frames.npz` — 672 sekuens MFCC |
+
+### Demo GUI
+
+Aplikasi desktop untuk mencoba audio baru tanpa membuka notebook:
+
+```bash
+python scripts/demo_gui.py
+```
+
+Pilih audio, klik **Prediksi emosi**, lalu lihat prediksi GMM dan HMM beserta akurasi uji tiap model. Tombol **Putar** memakai `winsound`, jadi hanya tersedia di Windows.
 
 ## 4. Arti kolom
 
