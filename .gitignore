@@ -4,6 +4,7 @@ data/raw/
 
 # Artefak turunan yang besar
 output/*.npz
+output/ppt_preview/
 
 # Python
 __pycache__/

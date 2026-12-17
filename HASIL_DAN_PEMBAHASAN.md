@@ -25,6 +25,31 @@ Macro-F1 antar fold juga berubah: SVM **0,478–0,606**, RF **0,460–0,575**, G
 
 Jumlah state dipilih di antara 3 dan 5 menggunakan GroupKFold dua fold di bagian data latih. Lima state terpilih pada seluruh outer fold. Batas Baum–Welch dinaikkan menjadi 100 iterasi. Dari 20 model outer-fold (empat kelas pada lima fold), **19 memenuhi toleransi perubahan log-likelihood 0,01**, sementara satu model kelas marah pada fold kelima mencapai batas 100 iterasi tanpa memenuhi toleransi. Karena itu skor HMM tetap perlu dianggap sementara, walaupun masalah batas iterasi hanya tersisa pada satu fit.
 
+## Ablasi tahap PSD
+
+Bagian ini menguji apakah tahap pengolahan sinyal ikut menentukan hasil, atau hanya konvensi sebelum classifier. Semua representasi dibangun dari mel-spectrogram yang sama, dengan frame, hop, Hamming window, dan VAD yang identik. Yang berubah hanya tahap terakhir rantai: apakah DCT dipakai, dan berapa koefisien yang diambil.
+
+Konfigurasi model pada ablasi ini mengikuti setelan HMM 4 state dengan transisi bebas dan GMM 8 komponen. Karena itu baris `mfcc13` di bawah adalah acuan **di dalam eksperimen ini**, bukan angka pada tabel hasil di atas yang memakai HMM left-to-right 5 state.
+
+| Representasi | Dimensi | Normalisasi | Akurasi GMM | Macro-F1 GMM | Akurasi HMM | Macro-F1 HMM |
+|---|---:|---|---:|---:|---:|---:|
+| log-Mel 40, tanpa DCT | 40 | CMVN | 0,502 | 0,494 | 0,484 | 0,482 |
+| log-Mel 40, tanpa CMVN | 40 | tidak ada | 0,560 | 0,555 | 0,525 | 0,511 |
+| DCT penuh | 40 | CMVN | 0,417 | 0,407 | 0,393 | 0,382 |
+| MFCC 13 (acuan) | 13 | CMVN | **0,571** | **0,561** | **0,528** | **0,521** |
+
+Tiga hal yang terbaca:
+
+- **DCT penuh tanpa pemotongan merugikan.** Pada dimensi dan normalisasi yang sama, log-Mel (0,494) mengungguli DCT (0,407) untuk GMM, dan 0,482 lawan 0,382 untuk HMM. DCT 40 bersifat ortogonal dan bisa dibalik, jadi informasinya tidak hilang. Yang berubah adalah penyebaran energi ke koefisien orde tinggi yang variansnya kecil. Setelah CMVN menyeragamkan varians tiap koefisien, koefisien orde tinggi itu ikut masuk ke perhitungan likelihood sebagai derau.
+- **Pemotongan ke 13 koefisien yang menyelamatkan DCT.** Dari DCT 40 ke MFCC 13, GMM naik 0,407 ke 0,561 dan HMM 0,382 ke 0,521. DCT berperan sebagai dekorelasi, lalu 13 koefisien pertama menyimpan amplop spektral dan membuang sisanya.
+- **CMVN tidak netral untuk log-Mel.** log-Mel dengan CMVN 0,494, tanpa CMVN 0,555. Pada pita mel sempit di frekuensi tinggi simpangan bakunya kecil, sehingga pembagian oleh std memperkuat derau. Pada MFCC efek ini tidak muncul karena koefisien orde tinggi sudah dibuang lebih dulu.
+
+Rentang macro-F1 antar konfigurasi mencapai 0,15 untuk GMM dan 0,14 untuk HMM, lebih besar daripada selisih antar model pada konfigurasi yang sama. Artinya pemilihan representasi bukan detail administratif, dan pipeline MFCC 13 dengan CMVN yang dipakai sekarang adalah konfigurasi terbaik dari empat yang diuji. Batasnya: satu skema pembagian lima fold per aktor, tanpa interval kepercayaan.
+
+`log-Mel 40 tanpa CMVN` adalah kontrol, bukan pembanding langsung DCT 40, karena normalisasinya berbeda. Pembanding DCT yang sah adalah log-Mel 40 dengan CMVN lawan DCT 40 dengan CMVN, keduanya 40 dimensi.
+
+Proses dan keluaran ablasi: `notebooks/ablation_tahap_psd.ipynb`, `scripts/ablation_psd_stage.py`, dan `output/psd_stage_results.csv`.
+
 ## Keterbatasan dan ruang lingkup kesimpulan
 
 - Dataset berisi **671 rekaman dari 24 aktor** setelah satu duplikat dibuang; jumlah kelas tidak seimbang: netral **96**, senang **191**, sedih **192**, dan marah **192**. Macro-F1 digunakan untuk mengurangi dominasi kelas yang lebih besar, tetapi hasil tetap khusus untuk sampel ini.

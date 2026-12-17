@@ -1,0 +1,48 @@
+
+=== mfcc13 (mfcc, norm=cmvn) ===
+    fold 1/5 selesai
+    fold 2/5 selesai
+    fold 3/5 selesai
+    fold 4/5 selesai
+    fold 5/5 selesai
+  GMM: acc 0.5708 f1 0.5613
+  HMM: acc 0.5276 f1 0.5209
+
+=== dct40 (dct, norm=cmvn) ===
+    fold 1/5 selesai
+    fold 2/5 selesai
+    fold 3/5 selesai
+    fold 4/5 selesai
+    fold 5/5 selesai
+  GMM: acc 0.4173 f1 0.4069
+  HMM: acc 0.3934 f1 0.3818
+
+=== logmel40 (logmel, norm=cmvn) ===
+    fold 1/5 selesai
+    fold 2/5 selesai
+    fold 3/5 selesai
+    fold 4/5 selesai
+    fold 5/5 selesai
+  GMM: acc 0.5022 f1 0.4938
+  HMM: acc 0.4844 f1 0.4815
+
+=== logmel40_raw (logmel, norm=none) ===
+    fold 1/5 selesai
+    fold 2/5 selesai
+    fold 3/5 selesai
+    fold 4/5 selesai
+    fold 5/5 selesai
+  GMM: acc 0.5604 f1 0.5547
+  HMM: acc 0.5246 f1 0.5112
+
+ konfigurasi representasi normalisasi model  akurasi  balanced_acc  f1_macro  detik
+      mfcc13         mfcc        cmvn   GMM   0.5708        0.5709    0.5613  148.2
+      mfcc13         mfcc        cmvn   HMM   0.5276        0.5319    0.5209  148.2
+       dct40          dct        cmvn   GMM   0.4173        0.4183    0.4069  262.3
+       dct40          dct        cmvn   HMM   0.3934        0.4026    0.3818  262.3
+    logmel40       logmel        cmvn   GMM   0.5022        0.5097    0.4938  154.5
+    logmel40       logmel        cmvn   HMM   0.4844        0.5018    0.4815  154.5
+logmel40_raw       logmel        none   GMM   0.5604        0.5802    0.5547  103.2
+logmel40_raw       logmel        none   HMM   0.5246        0.5567    0.5112  103.2
+
+total 668 s

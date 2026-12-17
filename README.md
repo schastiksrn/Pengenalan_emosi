@@ -12,6 +12,7 @@ Dokumen pendukung:
 - [`HASIL_DAN_PEMBAHASAN.md`](HASIL_DAN_PEMBAHASAN.md) - tabel hasil, diagnostik HMM, keterbatasan
 - [`ANALYSIS_STATE.md`](ANALYSIS_STATE.md) - status analisis, keputusan, kamus fitur
 - [`FLOWCHART.md`](FLOWCHART.md) - flowchart dan alur data
+- [`PPT_Presentasi_Emosi_Suara.pptx`](PPT_Presentasi_Emosi_Suara.pptx) - deck presentasi 15 slide
 
 ## Struktur folder
 
@@ -20,6 +21,7 @@ proyek_emosi_suara/
 ├── ANALYSIS_STATE.md          # status analisis, keputusan, temuan, kamus fitur
 ├── FLOWCHART.md               # flowchart dan alur data
 ├── HASIL_DAN_PEMBAHASAN.md    # sintesis hasil dan keterbatasan
+├── PPT_Presentasi_Emosi_Suara.pptx  # deck presentasi
 ├── visualisasi_sinyal.ipynb   # grafik sinyal dan fitur
 ├── data/
 │   ├── raw/                   # TIDAK di-commit (unduh sendiri)
@@ -39,6 +41,7 @@ proyek_emosi_suara/
 │   ├── extract_features.py    # tabel metadata -> matriks fitur
 │   ├── evaluate_models.py     # evaluasi GMM, HMM, SVM/RF
 │   ├── make_flowchart.py      # pembuat flowchart.png
+│   ├── make_ppt.py            # pembuat deck presentasi
 │   └── demo_gui.py            # demo GUI tkinter
 └── output/
     ├── features_utterance.csv # 672 x 42, untuk SVM/RF
